@@ -5,7 +5,8 @@ use FeiMailSmtp\Db;
 
 function feimail_smtp_setting_page() {
     if (!current_user_can('manage_options')) wp_die('Insufficient privileges!');
-    $smtpOptions = get_option('feimail_smtp_options', true);
+    $rawOptions = get_option('feimail_smtp_options', []);
+    $smtpOptions = array_merge(\FeiMailSmtp\NetworkConfig::default_site_options(), is_array($rawOptions) ? $rawOptions : []);
     $currentTab = feimail_smtp_get_current_tab();
     ?>
     <div class="wrap">
@@ -32,6 +33,7 @@ function feimail_smtp_setting_page() {
                 <div class="styles-section" data-section="config" style="<?php echo $currentTab === 'config' ? '' : 'display: none;'; ?>">
                     <h2><?php esc_html_e('SMTP Configuration', 'feimail-smtp'); ?></h2>
                     <p><?php esc_html_e('Configure your SMTP settings to send emails from your WordPress site.', 'feimail-smtp'); ?></p>
+                    <?php \FeiMailSmtp\NetworkAdmin::render_subsite_banner(); ?>
                     <form id="feimail-smtp-config-form" method="post">
                         <table class="wp-list-table widefat fixed">
                             <tbody>
