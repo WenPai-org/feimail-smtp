@@ -30,12 +30,24 @@ define('FEWMAIL_SMTP_PLUGIN_PAGE', FEIMAIL_SMTP_PLUGIN_PAGE);
 define('FEWMAIL_SMTP_URL', FEIMAIL_SMTP_URL);
 define('FEWMAIL_SMTP_ASSETS_URL', FEIMAIL_SMTP_ASSETS_URL);
 
-require_once 'vendor/autoload.php';
-require_once dirname(__FILE__) . '/includes/Setting-Page.php';
+if (file_exists(dirname(__FILE__) . '/vendor/autoload.php')) {
+    require_once dirname(__FILE__) . '/vendor/autoload.php';
+}
+require_once dirname(__FILE__) . '/includes/Db.php';
 require_once dirname(__FILE__) . '/includes/Config.php';
+require_once dirname(__FILE__) . '/includes/NetworkConfig.php';
+require_once dirname(__FILE__) . '/includes/NetworkAdmin.php';
+require_once dirname(__FILE__) . '/includes/Abilities.php';
+require_once dirname(__FILE__) . '/includes/Setting-Page.php';
 
+use FeiMailSmtp\Abilities;
 use FeiMailSmtp\Config;
 use FeiMailSmtp\Db;
+use FeiMailSmtp\NetworkAdmin;
+use FeiMailSmtp\NetworkConfig;
+
+NetworkAdmin::init();
+Abilities::init();
 
 register_activation_hook(__FILE__, 'feimail_smtp_activate');
 
@@ -82,10 +94,12 @@ add_action('admin_init', function () {
     update_option('feimail_smtp_migration_done', 1, true);
 });
 
-function feimail_smtp_activate() {
+function feimail_smtp_activate($network_wide = false) {
     ob_start();
-    feimail_smtp_set_options();
-    feimail_smtp_set_stats();
+    NetworkAdmin::activate((bool) $network_wide, function () {
+        feimail_smtp_set_options();
+        feimail_smtp_set_stats();
+    });
     $output = ob_get_contents();
     if (!empty($output)) {
         error_log('FeiMail SMTP Activation Output: ' . bin2hex($output));
@@ -138,7 +152,9 @@ function feimail_smtp_install_table() {
                 `embeds` TEXT NULL,
                 PRIMARY KEY (`id`)
             ) DEFAULT CHARACTER SET = utf8 DEFAULT COLLATE utf8_general_ci;";
-    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    if (!function_exists('dbDelta')) {
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    }
     dbDelta($sql);
     if ($wpdb->last_error) {
         error_log('FeiMail SMTP table creation error: ' . $wpdb->last_error);
@@ -160,20 +176,20 @@ function feimail_smtp_get_current_tab() {
 }
 
 add_action('admin_menu', 'feimail_smtp_add_setting_page');
-
-$options = get_option('feimail_smtp_options', []);
-if (is_array($options) && isset($options['disable_logs']) && 'yes' === $options['disable_logs']) {
-} else {
-    add_filter('wp_mail', 'feimail_smtp_log_mails', PHP_INT_MAX);
-}
-
+add_filter('wp_mail', 'feimail_smtp_log_mails', PHP_INT_MAX);
 add_action('wp_mail_failed', 'feimail_smtp_update_failed_status', PHP_INT_MAX);
 add_action('wp_mail_succeeded', 'feimail_smtp_update_success_status');
 
 function feimail_smtp_log_mails($parts) {
+    $resolved = NetworkConfig::resolve(false);
+    if ('yes' === ($resolved['disable_logs'] ?? '')) {
+        Db::$id = null;
+        return $parts;
+    }
     $data = $parts;
     unset($data['attachments']);
     $stats = get_option('feimail_smtp_stats', []);
+    $stats = is_array($stats) ? $stats : [];
     $stats['total_emails'] = ($stats['total_emails'] ?? 0) + 1;
     update_option('feimail_smtp_stats', $stats);
     Db::$id = Db::create()->insert($data);
@@ -182,12 +198,13 @@ function feimail_smtp_log_mails($parts) {
 
 function feimail_smtp_update_failed_status($wp_error) {
     Db::$phpmailer_error = $wp_error;
-    $options = get_option('feimail_smtp_options');
+    $resolved = NetworkConfig::resolve(false);
     $stats = get_option('feimail_smtp_stats', []);
+    $stats = is_array($stats) ? $stats : [];
     $stats['failed_sends'] = ($stats['failed_sends'] ?? 0) + 1;
     $stats['last_send_time'] = current_time('mysql');
     update_option('feimail_smtp_stats', $stats);
-    if ('yes' !== $options['disable_logs']) {
+    if ('yes' !== ($resolved['disable_logs'] ?? '')) {
         $data = $wp_error->get_error_data('wp_mail_failed');
         unset($data['phpmailer_exception_code']);
         unset($data['attachments']);
@@ -209,7 +226,7 @@ function feimail_smtp_update_success_status($mail_data) {
 
 add_action('phpmailer_init', 'feimail_smtp_init');
 function feimail_smtp_init($phpmailer) {
-    $options = get_option('feimail_smtp_options');
+    $options = NetworkConfig::resolve(true);
     if (!is_email($options['from']) || empty($options['host'])) {
         return;
     }
@@ -224,8 +241,8 @@ function feimail_smtp_init($phpmailer) {
     $phpmailer->Port = $options['port'];
     $phpmailer->SMTPSecure = $options['smtp_secure'];
     if ($phpmailer->SMTPAuth) {
-        $phpmailer->Username = base64_decode($options['username']);
-        $phpmailer->Password = base64_decode($options['password']);
+        $phpmailer->Username = $options['username'];
+        $phpmailer->Password = $options['password'];
     }
 }
 
@@ -382,6 +399,10 @@ function feimail_smtp_save_config() {
     check_ajax_referer('feimail_smtp_config', 'feimail_smtp_config-nonce');
     if (!current_user_can('manage_options')) {
         wp_send_json_error(['message' => esc_html__('Insufficient privileges!', 'feimail-smtp')]);
+        return;
+    }
+    if (NetworkAdmin::maybe_handle_subsite_ajax_save($_POST)) {
+        return;
     }
     $options = [];
     $options['from'] = sanitize_email(wp_unslash(trim($_POST['from'])));
@@ -405,6 +426,7 @@ function feimail_smtp_test_email() {
     check_ajax_referer('feimail_smtp_testing', 'feimail_smtp_testing-nonce');
     if (!current_user_can('manage_options')) {
         wp_send_json_error(['message' => esc_html__('Insufficient privileges!', 'feimail-smtp')]);
+        return;
     }
     $to = sanitize_email(wp_unslash(trim($_POST['to'])));
     $subject = sanitize_text_field(trim($_POST['subject']));
@@ -443,11 +465,11 @@ function feimail_smtp_auto_clear_logs() {
 }
 
 // Integrate UpdatePulse Server for updates using PUC v5.3
-require_once plugin_dir_path(__FILE__) . 'lib/plugin-update-checker/plugin-update-checker.php';
-use YahnisElsts\PluginUpdateChecker\v5p3\PucFactory;
-
-$feiMailSmtpUpdateChecker = PucFactory::buildUpdateChecker(
-    'https://updates.weixiaoduo.com/feimail-smtp.json',
-    __FILE__,
-    'feimail-smtp'
-);
+if (!defined('FEIMAIL_SMTP_TESTING') || !FEIMAIL_SMTP_TESTING) {
+    require_once plugin_dir_path(__FILE__) . 'lib/plugin-update-checker/plugin-update-checker.php';
+    $feiMailSmtpUpdateChecker = \YahnisElsts\PluginUpdateChecker\v5p3\PucFactory::buildUpdateChecker(
+        'https://updates.weixiaoduo.com/feimail-smtp.json',
+        __FILE__,
+        'feimail-smtp'
+    );
+}

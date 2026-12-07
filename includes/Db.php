@@ -25,6 +25,11 @@ class Db
 
     private function __construct()
     {
+        $this->sync_table();
+    }
+
+    private function sync_table(): void
+    {
         global $wpdb;
 
         $this->db = $wpdb;
@@ -33,6 +38,7 @@ class Db
 
     public function insert($data)
     {
+        $this->sync_table();
         array_walk($data, function (&$value, $key) {
             if (is_array($value)) {
                 $value = maybe_serialize($value);
@@ -56,6 +62,7 @@ class Db
 
     public function update($data, $where = [])
     {
+        $this->sync_table();
         array_walk($data, function (&$value, $key) {
             if (is_array($value)) {
                 $value = maybe_serialize($value);
@@ -73,6 +80,7 @@ class Db
 
     public function get()
     {
+        $this->sync_table();
         $columns = ['id', 'to', 'timestamp', 'subject', 'error'];
         $search = '';
 
@@ -116,6 +124,7 @@ class Db
 
     public function records_count()
     {
+        $this->sync_table();
         $sql = $this->db->prepare("SELECT COUNT(*) FROM %i;", [$this->table]);
         return $this->db->get_var($sql);
     }
