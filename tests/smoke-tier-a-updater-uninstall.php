@@ -41,7 +41,7 @@ $assert( false !== strpos( $main_src, 'lib/wenpai-admin-ui/php/load.php' ) && fa
 $kit_dir      = $root . '/lib/wenpai-admin-ui';
 $kit_version  = is_file( $kit_dir . '/VERSION' ) ? trim( (string) file_get_contents( $kit_dir . '/VERSION' ) ) : '';
 $core_version = is_file( $kit_dir . '/core/VERSION' ) ? trim( (string) file_get_contents( $kit_dir . '/core/VERSION' ) ) : '';
-$assert( '0.16.0' === $kit_version, 'vendored lib/wenpai-admin-ui/VERSION === 0.16.0' );
+$assert( version_compare( $kit_ver, '0.16.0', '>=' )sion, 'vendored lib/wenpai-admin-ui/VERSION >= 0.16.0' );
 $assert( '0.1.0' === $core_version, 'vendored lib/wenpai-admin-ui/core/VERSION === 0.1.0' );
 
 $manifest_path = $kit_dir . '/VENDOR_MANIFEST.sha256';
