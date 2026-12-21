@@ -1,0 +1,10 @@
+dist/
+*.zip
+*.sha256
+*.manifest.txt
+node_modules/
+.DS_Store
+__pycache__/
+*.pyc
+
+!lib/wenpai-admin-ui/VENDOR_MANIFEST.sha256

@@ -1,0 +1,117 @@
+# FeiMail SMTP Forgejo CI 6 步工程与双核套件门禁
+name: wenpai-admin-ui 门禁
+
+on:
+  push:
+    branches: ['main', 'master']
+  pull_request:
+    branches: ['main', 'master']
+
+jobs:
+  wenpai-admin-ui:
+    runs-on: linux-arm64
+    env:
+      PLUGIN_SLUG: feimail-smtp
+      PYTHONDONTWRITEBYTECODE: '1'
+      WENPAI_KIT_DIR: lib/wenpai-admin-ui
+      WENPAI_KIT_VERSION: '0.16.1'
+      WENPAI_CORE_VERSION: '0.1.0'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 1. 工具链检查
+        run: |
+          set -eu
+          for t in php python3 unzip; do
+            command -v "$t" >/dev/null 2>&1 || { echo "::error::runner 缺少 $t"; exit 1; }
+          done
+          php -v | head -n 1
+          python3 --version
+
+      - name: 2. 公开仓库文档门禁（public-docs-gate）
+        run: |
+          set -eu
+          python3 scripts/public-docs-gate.py --cwd .
+
+      - name: 3. PHP 语法检查（php -l）
+        run: |
+          set -eu
+          git ls-files -z '*.php' | grep -zv -e '^vendor/' -e '/vendor/' -e '^node_modules/' \
+            | xargs -0 -r -n 1 php -l >/tmp/php-l.$$ 2>&1 || { cat /tmp/php-l.$$; rm -f /tmp/php-l.$$; exit 1; }
+          grep -c 'No syntax errors' /tmp/php-l.$$ | sed 's/^/php -l ok: /'
+          rm -f /tmp/php-l.$$
+
+      - name: 4. 双核套件完整、版本与 VENDOR_MANIFEST 校验
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, re, sys
+          from pathlib import Path
+
+          kit = Path(os.environ["WENPAI_KIT_DIR"])
+          want_kit = os.environ["WENPAI_KIT_VERSION"].strip()
+          want_core = os.environ["WENPAI_CORE_VERSION"].strip()
+          bad = []
+
+          if not kit.is_dir():
+              print(f"::error::缺少 {kit}"); sys.exit(1)
+          if Path("lib/plugin-update-checker").exists():
+              bad.append("遗留 lib/plugin-update-checker 目录未清除")
+
+          ver = (kit / "VERSION").read_text().strip() if (kit / "VERSION").is_file() else ""
+          core_ver = (kit / "core/VERSION").read_text().strip() if (kit / "core/VERSION").is_file() else ""
+          if ver != want_kit:
+              bad.append(f"kit VERSION={ver}，期望 {want_kit}")
+          if core_ver != want_core:
+              bad.append(f"core VERSION={core_ver}，期望 {want_core}")
+
+          for req in ("VERSION", "LICENSE", "php/load.php", "core/VERSION", "core/load.php", "core/Updater/UpdaterClient.php", "VENDOR_MANIFEST.sha256"):
+              if not (kit / req).is_file():
+                  bad.append(f"缺少 {kit / req}")
+
+          manifest = kit / "VENDOR_MANIFEST.sha256"
+          if manifest.is_file():
+              for lineno, line in enumerate(manifest.read_text(encoding="utf-8").splitlines(), 1):
+                  line = line.strip()
+                  if not line or line.startswith("#"):
+                      continue
+                  parts = line.split(None, 1)
+                  if len(parts) != 2:
+                      bad.append(f"{manifest}:{lineno} 格式异常：{line!r}")
+                      continue
+                  expected_sha, rel_path = parts[0], parts[1].lstrip("*")
+                  target = kit / rel_path
+                  if not target.is_file():
+                      bad.append(f"VENDOR_MANIFEST 指向的文件缺失：{target}")
+                      continue
+                  if hashlib.sha256(target.read_bytes()).hexdigest() != expected_sha:
+                      bad.append(f"VENDOR_MANIFEST 校验失败：{target}")
+
+          for php_file in sorted(Path(".").rglob("*.php")):
+              rel = php_file.as_posix()
+              if rel.startswith(("lib/", "vendor/", "tests/", "node_modules/")):
+                  continue
+              text = php_file.read_text(encoding="utf-8", errors="ignore")
+              if re.search(r"class-wenpai-admin-[a-z-]+\.php", text):
+                  bad.append(f"{rel} 直接引用了 class-wenpai-admin-*.php（应仅 require load.php）")
+
+          if bad:
+              for msg in bad:
+                  print(f"::error::{msg}")
+              sys.exit(1)
+          print(f"OK dual-kernel vendor: kit={ver}, core={core_ver}")
+          PY
+
+      - name: 5. 离线单元测试与冒烟测试（tests/run.php）
+        run: |
+          set -eu
+          php tests/run.php
+
+      - name: 6. 白名单候选包与解包校验（build-candidate.py & plugin-check.sh）
+        run: |
+          set -eu
+          python3 scripts/build-candidate.py --check
+          out="/tmp/feimail-smtp-ci-candidate.$$.zip"
+          trap 'rm -f "$out" "$out.sha256" "/tmp/feimail-smtp-ci-candidate.$$.manifest.txt"' EXIT
+          python3 scripts/build-candidate.py --output "$out"
+          bash scripts/plugin-check.sh --unpack-only --zip="$out"
