@@ -11,6 +11,7 @@
  * Requires at least: 5.9
  * Requires PHP: 7.4
  * Text Domain: feimail-smtp
+ * Update URI: https://updates.wenpai.net/feimail-smtp
  */
 
 if (!defined('ABSPATH')) {
@@ -29,6 +30,17 @@ define('FEWMAIL_SMTP_PLUGIN_SLUG', FEIMAIL_SMTP_PLUGIN_SLUG);
 define('FEWMAIL_SMTP_PLUGIN_PAGE', FEIMAIL_SMTP_PLUGIN_PAGE);
 define('FEWMAIL_SMTP_URL', FEIMAIL_SMTP_URL);
 define('FEWMAIL_SMTP_ASSETS_URL', FEIMAIL_SMTP_ASSETS_URL);
+
+// Register vendored WenPai dual-kernel (wenpai-admin-ui + wenpai-plugin-core) at top level.
+$feimail_smtp_admin_ui_loader = __DIR__ . '/lib/wenpai-admin-ui/php/load.php';
+if (is_readable($feimail_smtp_admin_ui_loader)) {
+    require_once $feimail_smtp_admin_ui_loader;
+}
+$feimail_smtp_plugin_core_loader = __DIR__ . '/lib/wenpai-admin-ui/core/load.php';
+if (is_readable($feimail_smtp_plugin_core_loader)) {
+    require_once $feimail_smtp_plugin_core_loader;
+}
+unset($feimail_smtp_admin_ui_loader, $feimail_smtp_plugin_core_loader);
 
 if (file_exists(dirname(__FILE__) . '/vendor/autoload.php')) {
     require_once dirname(__FILE__) . '/vendor/autoload.php';
@@ -464,12 +476,27 @@ function feimail_smtp_auto_clear_logs() {
     $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE timestamp < DATE_SUB(NOW(), INTERVAL %d DAY)", $days));
 }
 
-// Integrate UpdatePulse Server for updates using PUC v5.3
-if (!defined('FEIMAIL_SMTP_TESTING') || !FEIMAIL_SMTP_TESTING) {
-    require_once plugin_dir_path(__FILE__) . 'lib/plugin-update-checker/plugin-update-checker.php';
-    $feiMailSmtpUpdateChecker = \YahnisElsts\PluginUpdateChecker\v5p3\PucFactory::buildUpdateChecker(
-        'https://updates.weixiaoduo.com/feimail-smtp.json',
-        __FILE__,
-        'feimail-smtp'
+// Register WenPai Cloud Bridge self-updater via WenPai\PluginCore\Updater\UpdaterClient.
+add_action('plugins_loaded', 'feimail_smtp_init_updater', 10);
+function feimail_smtp_init_updater() {
+    if (defined('FEIMAIL_SMTP_TESTING') && FEIMAIL_SMTP_TESTING) {
+        return null;
+    }
+    if (!class_exists('\WenPai\PluginCore\Updater\UpdaterClient')) {
+        return null;
+    }
+    $plugin_file = function_exists('plugin_basename')
+        ? plugin_basename(__FILE__)
+        : 'feimail-smtp/feimail-smtp.php';
+    $updater = new \WenPai\PluginCore\Updater\UpdaterClient(
+        $plugin_file,
+        FEIMAIL_SMTP_VERSION,
+        [
+            'slug'     => FEIMAIL_SMTP_PLUGIN_SLUG,
+            'home_url' => 'https://wenpai.org/plugins/feimail-smtp',
+            'api_url'  => 'https://updates.wenpai.net/feimail-smtp',
+        ]
     );
+    $updater->register();
+    return $updater;
 }
