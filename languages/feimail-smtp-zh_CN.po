@@ -154,11 +154,11 @@ msgstr "FastMail"
 #. Name of the plugin
 #: feimail-smtp.php:225 includes/Setting-Page.php:12
 msgid "FeiMail SMTP"
-msgstr "飞秒邮箱 SMTP"
+msgstr "菲邮 SMTP"
 
 #. Author of the plugin
 msgid "FeiMail.com"
-msgstr "飞秒邮箱"
+msgstr "菲邮"
 
 #: feimail-smtp.php:379
 msgid "Fields are not filled in or there is an error."
@@ -525,7 +525,7 @@ msgstr "查看通过您的 SMTP 配置已发送的电子邮件统计信息。"
 
 #: includes/Setting-Page.php:143
 msgid "Welcome to FeiMail"
-msgstr "欢迎使用飞秒邮箱（FeiMail）"
+msgstr "欢迎使用菲邮（FeiMail）"
 
 #: includes/Config.php:31
 msgid "Yahoo"
