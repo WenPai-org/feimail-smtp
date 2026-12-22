@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: FeiMail SMTP
- * Plugin URI: https://wenpai.org/plugins/feimail-smtp
+ * Plugin URI: https://feimail.com/
  * Description: A WordPress email plugin that makes it convenient for users to configure SMTP settings.
  * Version: 1.1.1
  * Author: FeiMail.com
@@ -50,9 +50,11 @@ require_once dirname(__FILE__) . '/includes/Config.php';
 require_once dirname(__FILE__) . '/includes/NetworkConfig.php';
 require_once dirname(__FILE__) . '/includes/NetworkAdmin.php';
 require_once dirname(__FILE__) . '/includes/Abilities.php';
+require_once dirname(__FILE__) . '/includes/Ecosystem.php';
 require_once dirname(__FILE__) . '/includes/Setting-Page.php';
 
 use FeiMailSmtp\Abilities;
+use FeiMailSmtp\Ecosystem;
 use FeiMailSmtp\Config;
 use FeiMailSmtp\Db;
 use FeiMailSmtp\NetworkAdmin;
@@ -60,6 +62,7 @@ use FeiMailSmtp\NetworkConfig;
 
 NetworkAdmin::init();
 Abilities::init();
+Ecosystem::init();
 
 register_activation_hook(__FILE__, 'feimail_smtp_activate');
 
@@ -178,6 +181,7 @@ function feimail_smtp_setting_page_tabs() {
         'config' => esc_html__('Config', 'feimail-smtp'),
         'testing' => esc_html__('Testing', 'feimail-smtp'),
         'logs' => esc_html__('Logs', 'feimail-smtp'),
+        'help' => esc_html__('Help', 'feimail-smtp'),
     ];
 }
 
@@ -493,7 +497,7 @@ function feimail_smtp_init_updater() {
         FEIMAIL_SMTP_VERSION,
         [
             'slug'     => FEIMAIL_SMTP_PLUGIN_SLUG,
-            'home_url' => 'https://wenpai.org/plugins/feimail-smtp',
+            'home_url' => 'https://feimail.com/',
             'api_url'  => 'https://updates.wenpai.net/feimail-smtp',
         ]
     );

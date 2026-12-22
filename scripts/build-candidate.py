@@ -30,6 +30,7 @@ REQUIRED_RUNTIME_ROOTS = (
 )
 RUNTIME_FILES = {
     "feimail-smtp.php",
+    "readme.txt",
     "uninstall.php",
     "LICENSE",
 }
@@ -55,6 +56,7 @@ FORBIDDEN_PREFIXES = (
 )
 REQUIRED_RUNTIME_PATHS = (
     "feimail-smtp.php",
+    "readme.txt",
     "uninstall.php",
     "LICENSE",
     "lib/wenpai-admin-ui/VERSION",
