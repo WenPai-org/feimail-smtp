@@ -70,10 +70,12 @@ use FeiMailSmtp\NetworkConfig;
 NetworkAdmin::init();
 Abilities::init();
 Ecosystem::init();
-\FeiMailSmtp\Telemetry::init();
-if (function_exists('is_multisite') && is_multisite()) {
-    \FeiMailSmtp\MultisiteStore::register_cleanup_hook();
-}
+add_action('plugins_loaded', static function () {
+    \FeiMailSmtp\Telemetry::init();
+    if (function_exists('is_multisite') && is_multisite()) {
+        \FeiMailSmtp\MultisiteStore::register_cleanup_hook();
+    }
+}, 12);
 if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
     \WP_CLI::add_command('feimail-smtp demo', '\FeiMailSmtp\Demo\DemoCliCommand');
 }
