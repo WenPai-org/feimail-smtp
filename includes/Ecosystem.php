@@ -23,7 +23,7 @@ class Ecosystem
     public const DEFAULT_BRAND = '菲邮 SMTP';
     public const DEFAULT_PLUGIN_NAME = 'FeiMail SMTP';
     public const DEFAULT_HOMEPAGE_URL = 'https://feimail.com/';
-    public const DEFAULT_DOCS_URL = 'https://feimail.com/document/';
+    public const DEFAULT_DOCS_URL = 'https://wpcy.com/document';
     public const DEFAULT_SUPPORT_URL = 'https://feimail.com/forums/';
 
     private const OFFICIAL_DOMAINS = [
