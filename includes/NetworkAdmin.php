@@ -327,16 +327,18 @@ class NetworkAdmin {
 			'port'
 		);
 
-		$sec_radios = '';
+		$sec_radios = '<div class="seg seg--radio" role="radiogroup">';
 		foreach ( array( '' => '无', 'ssl' => 'SSL', 'tls' => 'TLS' ) as $val => $label ) {
-			$sec_radios .= '<label class="wenpai-inline-radio"><input type="radio" name="smtp_secure" value="' . esc_attr( $val ) . '" ' . checked( $opt['smtp_secure'], $val, false ) . ' /> ' . esc_html( $label ) . '</label> ';
+			$sec_radios .= '<label><input type="radio" name="smtp_secure" value="' . esc_attr( $val ) . '" ' . checked( $opt['smtp_secure'], $val, false ) . ' /><span>' . esc_html( $label ) . '</span></label>';
 		}
+		$sec_radios .= '</div>';
 		self::render_net_row( '加密方式', $sec_radios, 'smtp_secure' );
 
-		$auth_radios = '';
+		$auth_radios = '<div class="seg seg--radio" role="radiogroup">';
 		foreach ( array( 'yes' => '开启', 'no' => '关闭' ) as $val => $label ) {
-			$auth_radios .= '<label class="wenpai-inline-radio"><input type="radio" name="smtp_auth" value="' . esc_attr( $val ) . '" ' . checked( $opt['smtp_auth'], $val, false ) . ' /> ' . esc_html( $label ) . '</label> ';
+			$auth_radios .= '<label><input type="radio" name="smtp_auth" value="' . esc_attr( $val ) . '" ' . checked( $opt['smtp_auth'], $val, false ) . ' /><span>' . esc_html( $label ) . '</span></label>';
 		}
+		$auth_radios .= '</div>';
 		self::render_net_row( 'SMTP 身份认证', $auth_radios, 'smtp_auth' );
 
 		self::render_net_row(
