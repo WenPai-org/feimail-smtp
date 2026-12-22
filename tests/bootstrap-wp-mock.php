@@ -337,3 +337,44 @@ class MockPHPMailer
 }
 
 $GLOBALS['wpdb'] = new MockWpdb();
+
+
+if (!function_exists('sanitize_html_class')) {
+    function sanitize_html_class($class, $fallback = ''): string {
+        $sanitized = preg_replace('|%[a-fA-F0-9][a-fA-F0-9]|', '', (string) $class);
+        $sanitized = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $sanitized);
+        return '' === $sanitized ? (string) $fallback : (string) $sanitized;
+    }
+}
+if (!function_exists('wp_kses_allowed_html')) {
+    function wp_kses_allowed_html($context = ''): array { return []; }
+}
+if (!function_exists('esc_url_raw')) {
+    function esc_url_raw($url): string { return trim((string) $url); }
+}
+if (!function_exists('wp_json_encode')) {
+    function wp_json_encode($data, int $options = 0, int $depth = 512) { return json_encode($data, $options, max(1, $depth)); }
+}
+if (!function_exists('wp_parse_args')) {
+    function wp_parse_args($args, array $defaults = []): array { return is_array($args) ? array_merge($defaults, $args) : $defaults; }
+}
+if (!function_exists('disabled')) {
+    function disabled($disabled, $current = true, $display = true): string {
+        $out = ((string) $disabled === (string) $current) ? 'disabled="disabled"' : '';
+        if ($display) echo $out;
+        return $out;
+    }
+}
+if (!function_exists('delete_option')) {
+    function delete_option(string $option): bool {
+        $blog = get_current_blog_id();
+        unset($GLOBALS['__wp_mock']['options'][$blog][$option]);
+        return true;
+    }
+}
+if (!function_exists('delete_site_option')) {
+    function delete_site_option(string $option): bool {
+        unset($GLOBALS['__wp_mock']['site_options'][$option]);
+        return true;
+    }
+}

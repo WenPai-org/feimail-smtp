@@ -47,11 +47,18 @@ if (file_exists(dirname(__FILE__) . '/vendor/autoload.php')) {
 }
 require_once dirname(__FILE__) . '/includes/Db.php';
 require_once dirname(__FILE__) . '/includes/Config.php';
+require_once dirname(__FILE__) . '/includes/MultisiteStore.php';
+require_once dirname(__FILE__) . '/includes/MultisiteUI.php';
 require_once dirname(__FILE__) . '/includes/NetworkConfig.php';
 require_once dirname(__FILE__) . '/includes/NetworkAdmin.php';
 require_once dirname(__FILE__) . '/includes/Abilities.php';
+require_once dirname(__FILE__) . '/includes/Telemetry.php';
 require_once dirname(__FILE__) . '/includes/Ecosystem.php';
+require_once dirname(__FILE__) . '/includes/AjaxLogs.php';
 require_once dirname(__FILE__) . '/includes/Setting-Page.php';
+require_once dirname(__FILE__) . '/includes/Demo/DemoCatalog.php';
+require_once dirname(__FILE__) . '/includes/Demo/DemoFixtures.php';
+require_once dirname(__FILE__) . '/includes/Demo/DemoCliCommand.php';
 
 use FeiMailSmtp\Abilities;
 use FeiMailSmtp\Ecosystem;
@@ -63,8 +70,23 @@ use FeiMailSmtp\NetworkConfig;
 NetworkAdmin::init();
 Abilities::init();
 Ecosystem::init();
+\FeiMailSmtp\Telemetry::init();
+if (function_exists('is_multisite') && is_multisite()) {
+    \FeiMailSmtp\MultisiteStore::register_cleanup_hook();
+}
+if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
+    \WP_CLI::add_command('feimail-smtp demo', '\FeiMailSmtp\Demo\DemoCliCommand');
+}
 
 register_activation_hook(__FILE__, 'feimail_smtp_activate');
+if (function_exists('register_deactivation_hook')) {
+    register_deactivation_hook(__FILE__, function () {
+        if (function_exists('wp_clear_scheduled_hook')) {
+            wp_clear_scheduled_hook('feimail_smtp_auto_clear_logs');
+            wp_clear_scheduled_hook('wenpai_core_usage_beacon_feimail_smtp');
+        }
+    });
+}
 
 add_action('plugins_loaded', 'feimail_smtp_load_textdomain');
 function feimail_smtp_load_textdomain() {
@@ -307,6 +329,9 @@ function feimail_smtp_plugin_action_links($links, $file) {
 add_filter('plugin_action_links', 'feimail_smtp_plugin_action_links', 10, 2);
 
 function feimail_smtp_add_setting_page() {
+    if (class_exists('\FeiMailSmtp\MultisiteStore', false) && \FeiMailSmtp\MultisiteStore::should_hide_subsite_menu()) {
+        return;
+    }
     add_submenu_page(
         'tools.php',
         esc_html__('FeiMail SMTP', 'feimail-smtp'),
@@ -347,9 +372,6 @@ function feimail_smtp_init_host_select() {
     ]);
 }
 
-add_action('wp_ajax_feimail_smtp_get_logs', 'feimail_smtp_get_logs');
-add_action('wp_ajax_feimail_smtp_clear_logs', 'feimail_smtp_clear_logs');
-add_action('wp_ajax_feimail_smtp_save_auto_clear', 'feimail_smtp_save_auto_clear');
 add_action('wp_ajax_feimail_smtp_save_config', 'feimail_smtp_save_config');
 add_action('wp_ajax_feimail_smtp_test_email', 'feimail_smtp_test_email');
 add_action('admin_enqueue_scripts', 'feimail_smtp_enqueue_scripts');
@@ -363,52 +385,6 @@ function feimail_smtp_enqueue_scripts() {
         wp_localize_script('datatable', 'feimail_smtp', ['ajaxurl' => admin_url('admin-ajax.php')]);
         wp_enqueue_script('datatable');
     }
-}
-
-function feimail_smtp_get_logs() {
-    check_ajax_referer('feimail_smtp_logs', 'security');
-    $result = Db::create()->get();
-    $records_count = Db::create()->records_count();
-    foreach ($result as $key => $value) {
-        foreach ($value as $index => $data) {
-            if ($index == 'message') {
-                if (!preg_match('/<br>/', $data) && !preg_match('/<p>/', $data)) $data = nl2br($data);
-                $result[$key][$index] = wp_kses_post($data);
-            } elseif (is_serialized($data)) {
-                $result[$key][$index] = implode(',', array_map('esc_html', maybe_unserialize($data)));
-            } else {
-                $result[$key][$index] = esc_html($data);
-            }
-        }
-    }
-    $response = [
-        'draw' => isset($_GET['draw']) ? absint($_GET['draw']) : 1,
-        'recordsTotal' => $records_count,
-        'recordsFiltered' => $records_count,
-        'data' => $result
-    ];
-    if (isset($_GET['search']['value']) && !empty($_GET['search']['value'])) {
-        $response['recordsFiltered'] = count($result);
-    }
-    wp_send_json($response);
-}
-
-function feimail_smtp_clear_logs() {
-    check_ajax_referer('feimail_smtp_logs', 'security');
-    global $wpdb;
-    $table = $wpdb->prefix . 'feimail_smtp_logs';
-    $wpdb->query("TRUNCATE TABLE $table");
-    wp_send_json_success(['message' => esc_html__('Logs cleared successfully!', 'feimail-smtp')]);
-}
-
-function feimail_smtp_save_auto_clear() {
-    check_ajax_referer('feimail_smtp_logs', 'security');
-    $days = isset($_POST['days']) ? absint($_POST['days']) : 30;
-    update_option('feimail_smtp_auto_clear_days', $days);
-    if (!wp_next_scheduled('feimail_smtp_auto_clear_logs')) {
-        wp_schedule_event(time(), 'daily', 'feimail_smtp_auto_clear_logs');
-    }
-    wp_send_json_success(['message' => esc_html__('Auto-clear settings saved!', 'feimail-smtp')]);
 }
 
 function feimail_smtp_save_config() {
@@ -430,6 +406,8 @@ function feimail_smtp_save_config() {
     $options['username'] = base64_encode(sanitize_text_field(wp_unslash(trim($_POST['username']))));
     $options['password'] = base64_encode(sanitize_text_field(trim($_POST['password'])));
     $options['disable_logs'] = isset($_POST['disable_logs']) ? 'yes' : '';
+    $existing_site_opts = get_option('feimail_smtp_options', []);
+    $options = \FeiMailSmtp\MultisiteStore::enforce_subsite_options($options, is_array($existing_site_opts) ? $existing_site_opts : []);
     update_option('feimail_smtp_options', $options);
     if (feimail_smtp_check_credentials($options)) {
         wp_send_json_success(['message' => esc_html__('Configuration saved successfully!', 'feimail-smtp')]);
@@ -470,14 +448,6 @@ function feimail_smtp_test_email() {
     } else {
         wp_send_json_error(['message' => esc_html__('Fields are not filled in or there is an error.', 'feimail-smtp')]);
     }
-}
-
-add_action('feimail_smtp_auto_clear_logs', 'feimail_smtp_auto_clear_logs');
-function feimail_smtp_auto_clear_logs() {
-    global $wpdb;
-    $days = get_option('feimail_smtp_auto_clear_days', 30);
-    $table = $wpdb->prefix . 'feimail_smtp_logs';
-    $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE timestamp < DATE_SUB(NOW(), INTERVAL %d DAY)", $days));
 }
 
 // Register WenPai Cloud Bridge self-updater via WenPai\PluginCore\Updater\UpdaterClient.

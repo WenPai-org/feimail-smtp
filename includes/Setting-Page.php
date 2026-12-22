@@ -49,21 +49,27 @@ function feimail_smtp_setting_page() {
                 <div class="styles-section" data-section="config" style="<?php echo $currentTab === 'config' ? '' : 'display: none;'; ?>">
                     <h2><?php esc_html_e('SMTP Configuration', 'feimail-smtp'); ?></h2>
                     <p><?php esc_html_e('Configure your SMTP settings to send emails from your WordPress site.', 'feimail-smtp'); ?></p>
-                    <?php \FeiMailSmtp\NetworkAdmin::render_subsite_banner(); ?>
+                    <?php
+                    \FeiMailSmtp\NetworkAdmin::render_subsite_banner();
+                    $demoNotice = class_exists('\FeiMailSmtp\Demo\DemoFixtures', false) ? \FeiMailSmtp\Demo\DemoFixtures::active_notice() : null;
+                    if (is_array($demoNotice) && class_exists('Wenpai_Admin_UI', false)) {
+                        \Wenpai_Admin_UI::notice($demoNotice);
+                    }
+                    ?>
                     <form id="feimail-smtp-config-form" method="post">
                         <table class="wp-list-table widefat fixed">
                             <tbody>
                                 <tr>
-                                    <th><?php esc_html_e('From', 'feimail-smtp'); ?></th>
+                                    <th><?php esc_html_e('From', 'feimail-smtp'); ?> <?php echo \FeiMailSmtp\MultisiteUI::provenance_badge_html('from'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
                                     <td>
-                                        <input type="email" name="from" value="<?php echo esc_attr($smtpOptions['from']); ?>" class="regular-text" placeholder="your-email@example.com" required />
+                                        <input type="email" id="feimail-smtp-from" name="from" value="<?php echo esc_attr($smtpOptions['from']); ?>" class="regular-text" placeholder="your-email@example.com" required />
                                         <p style="color: #646970; font-size: 12px; margin: 5px 0 0 0;"><?php esc_html_e('The email address shown as the sender.', 'feimail-smtp'); ?></p>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php esc_html_e('From Name', 'feimail-smtp'); ?></th>
+                                    <th><?php esc_html_e('From Name', 'feimail-smtp'); ?> <?php echo \FeiMailSmtp\MultisiteUI::provenance_badge_html('from_name'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
                                     <td>
-                                        <input type="text" name="from_name" value="<?php echo esc_attr($smtpOptions['from_name']); ?>" class="regular-text" placeholder="Your Name" required />
+                                        <input type="text" id="feimail-smtp-from-name" name="from_name" value="<?php echo esc_attr($smtpOptions['from_name']); ?>" class="regular-text" placeholder="Your Name" required />
                                         <p style="color: #646970; font-size: 12px; margin: 5px 0 0 0;"><?php esc_html_e('The sender name shown in emails.', 'feimail-smtp'); ?></p>
                                     </td>
                                 </tr>
@@ -75,16 +81,16 @@ function feimail_smtp_setting_page() {
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php esc_html_e('SMTP Host', 'feimail-smtp'); ?></th>
+                                    <th><?php esc_html_e('SMTP Host', 'feimail-smtp'); ?> <?php echo \FeiMailSmtp\MultisiteUI::provenance_badge_html('host'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
                                     <td>
                                         <input type="text" name="host" id="host" value="<?php echo esc_attr($smtpOptions['host']); ?>" class="regular-text" placeholder="smtp.example.com" required />
                                         <p style="color: #646970; font-size: 12px; margin: 5px 0 0 0;"><?php esc_html_e('The address of your email server.', 'feimail-smtp'); ?></p>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php esc_html_e('SMTP Port', 'feimail-smtp'); ?></th>
+                                    <th><?php esc_html_e('SMTP Port', 'feimail-smtp'); ?> <?php echo \FeiMailSmtp\MultisiteUI::provenance_badge_html('port'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
                                     <td>
-                                        <input type="text" name="port" id="port" value="<?php echo esc_attr($smtpOptions['port']); ?>" class="regular-text" placeholder="587" required />
+                                        <input type="text" name="port" id="feimail-smtp-port" value="<?php echo esc_attr($smtpOptions['port']); ?>" class="regular-text" placeholder="587" required />
                                         <p style="color: #646970; font-size: 12px; margin: 5px 0 0 0;"><?php esc_html_e('The port number for your email server.', 'feimail-smtp'); ?></p>
                                     </td>
                                 </tr>
@@ -115,19 +121,19 @@ function feimail_smtp_setting_page() {
                                 <tr>
                                     <th><?php esc_html_e('Username', 'feimail-smtp'); ?></th>
                                     <td>
-                                        <input type="text" name="username" value="<?php echo esc_attr(base64_decode($smtpOptions['username'])); ?>" class="regular-text" placeholder="your-email@example.com" required />
+                                        <input type="text" id="feimail-smtp-username" name="username" value="<?php echo esc_attr(base64_decode($smtpOptions['username'])); ?>" class="regular-text" placeholder="your-email@example.com" required />
                                         <p style="color: #646970; font-size: 12px; margin: 5px 0 0 0;"><?php esc_html_e('Your email server login username.', 'feimail-smtp'); ?></p>
                                     </td>
                                 </tr>
                                 <tr>
                                     <th><?php esc_html_e('Password', 'feimail-smtp'); ?></th>
                                     <td>
-                                        <input type="password" name="password" value="<?php echo esc_attr(base64_decode($smtpOptions['password'])); ?>" class="regular-text" placeholder="your-email-password" required />
+                                        <input type="password" id="feimail-smtp-password" name="password" value="<?php echo esc_attr(base64_decode($smtpOptions['password'])); ?>" class="regular-text" placeholder="your-email-password" required />
                                         <p style="color: #646970; font-size: 12px; margin: 5px 0 0 0;"><?php esc_html_e('Your email server login password.', 'feimail-smtp'); ?></p>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php esc_html_e('Disable Logs', 'feimail-smtp'); ?></th>
+                                    <th><?php esc_html_e('Disable Logs', 'feimail-smtp'); ?> <?php echo \FeiMailSmtp\MultisiteUI::provenance_badge_html('disable_logs'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
                                     <td>
                                         <label>
                                             <input type="checkbox" name="disable_logs" value="yes" <?php checked($smtpOptions['disable_logs'], 'yes'); ?> />
@@ -141,7 +147,7 @@ function feimail_smtp_setting_page() {
                         <p class="submit">
                             <input type="hidden" name="action" value="feimail_smtp_save_config" />
                             <?php wp_nonce_field('feimail_smtp_config', 'feimail_smtp_config-nonce'); ?>
-                            <input type="submit" class="button button-primary" value="<?php esc_html_e('Save Changes', 'feimail-smtp'); ?>" />
+                            <input type="submit" id="feimail-smtp-save-btn" class="button button-primary" value="<?php esc_html_e('Save Changes', 'feimail-smtp'); ?>" />
                         </p>
                     </form>
                 </div>
@@ -154,11 +160,11 @@ function feimail_smtp_setting_page() {
                           <tbody>
                               <tr>
                                   <th><?php esc_html_e('To', 'feimail-smtp'); ?></th>
-                                  <td><input type="email" name="to" value="<?php echo esc_attr(get_option('admin_email')); ?>" class="regular-text" required /></td>
+                                  <td><input type="email" id="feimail-smtp-test-to" name="to" value="<?php echo esc_attr(get_option('admin_email')); ?>" class="regular-text" required /></td>
                               </tr>
                               <tr>
                                   <th><?php esc_html_e('Subject', 'feimail-smtp'); ?></th>
-                                  <td><input type="text" name="subject" value="<?php echo esc_attr__('Welcome to FeiMail', 'feimail-smtp'); ?>" class="regular-text" required /></td>
+                                  <td><input type="text" id="feimail-smtp-test-subject" name="subject" value="<?php echo esc_attr__('Welcome to FeiMail', 'feimail-smtp'); ?>" class="regular-text" required /></td>
                               </tr>
                               <tr>
                                   <th><?php esc_html_e('Message', 'feimail-smtp'); ?></th>
@@ -169,7 +175,7 @@ function feimail_smtp_setting_page() {
                         <p class="submit">
                             <input type="hidden" name="action" value="feimail_smtp_test_email" />
                             <?php wp_nonce_field('feimail_smtp_testing', 'feimail_smtp_testing-nonce'); ?>
-                            <input type="submit" class="button button-primary" value="<?php esc_html_e('Send Test', 'feimail-smtp'); ?>" />
+                            <input type="submit" id="feimail-smtp-send-test-btn" class="button button-primary" value="<?php esc_html_e('Send Test', 'feimail-smtp'); ?>" />
                         </p>
                     </form>
                 </div>
@@ -413,14 +419,14 @@ function feimail_smtp_setting_page() {
             var providerValue = $(this).val();
 
             $('#host').val(host);
-            $('#port').val(port);
+            $('#feimail-smtp-port, #port').val(port);
             if (secure === 'ssl') $('.secure[value=ssl]').prop('checked', true);
             else if (secure === '') $('.secure[value=""]').prop('checked', true);
             else $('.secure[value=tls]').prop('checked', true);
 
             if (providerValue) {
                 var linkText = '<?php echo esc_js(__('Get settings for %s', 'feimail-smtp')); ?>'.replace('%s', providerName);
-                $('#provider-link').html('<a href="https://feimail.com/document/' + providerValue + '" target="_blank" style="color: #007cba; text-decoration: none;">' + linkText + ' ↗</a>');
+                $('#provider-link').html('<a href="https://wpcy.com/document' + (providerValue ? '#' + providerValue : '') + '" target="_blank" style="color: #007cba; text-decoration: none;">' + linkText + ' ↗</a>');
                 var tipText = '<?php echo esc_js(__('Please ensure you have the correct username and password for %s.', 'feimail-smtp')); ?>'.replace('%s', providerName);
                 $('#provider-tip').text(tipText);
             } else {
@@ -432,60 +438,17 @@ function feimail_smtp_setting_page() {
     </script>
 
     <style>
-    .wp-core-ui select {
-        max-width: -webkit-fill-available;
-    }
-    .card {
-        background: #fff;
-        border: 1px solid #ccd0d4;
-        border-radius: 4px;
-        max-width: unset;
-        margin-top: 20px;
-        padding: 20px;
-    }
-    .styles-sync-tabs {
-        display: flex;
-        gap: 5px;
-        border-bottom: 1px solid #c3c4c7;
-        margin-bottom: 20px;
-    }
-    .styles-tab {
-        padding: 8px 16px;
-        border: none;
-        background: none;
-        cursor: pointer;
-        font-size: 14px;
-        border-bottom: 2px solid transparent;
-        text-decoration: none;
-        color: #23282d;
-    }
-    .styles-tab.active {
-        border-bottom: 2px solid #007cba;
-        font-weight: 600;
-        background: #f0f0f1;
-    }
-    .styles-tab:hover:not(.active) {
-        background: #f0f0f1;
-        border-bottom-color: #dcdcde;
-    }
-    .styles-sync-content {
-        flex: 1;
-    }
-    .styles-section {
-        display: none;
-    }
-    .notice {
-        border-radius: 3px;
-        margin-bottom: 20px;
-    }
-    .notice-success {
-        background-color: #dff0d8;
-        border-left: 4px solid #46b450;
-    }
-    .notice-error {
-        background-color: #f2dede;
-        border-left: 4px solid #dc3232;
-    }
+    .wp-core-ui select { max-width: -webkit-fill-available; }
+    .card { background: #fff; border: 1px solid #ccd0d4; border-radius: 4px; max-width: unset; margin-top: 20px; padding: 20px; }
+    .styles-sync-tabs { display: flex; gap: 5px; border-bottom: 1px solid #c3c4c7; margin-bottom: 20px; }
+    .styles-tab { padding: 8px 16px; border: none; background: none; cursor: pointer; font-size: 14px; border-bottom: 2px solid transparent; text-decoration: none; color: #23282d; }
+    .styles-tab.active { border-bottom: 2px solid #007cba; font-weight: 600; background: #f0f0f1; }
+    .styles-tab:hover:not(.active) { background: #f0f0f1; border-bottom-color: #dcdcde; }
+    .styles-sync-content { flex: 1; }
+    .styles-section { display: none; }
+    .notice { border-radius: 3px; margin-bottom: 20px; }
+    .notice-success { background-color: #dff0d8; border-left: 4px solid #46b450; }
+    .notice-error { background-color: #f2dede; border-left: 4px solid #dc3232; }
     td { vertical-align: middle; }
     #feimail-smtp-log_wrapper #dt-length-0 { width: 50px; }
     .details-control:before { content: '\25B6'; padding-right: 5px; }

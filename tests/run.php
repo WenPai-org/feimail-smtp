@@ -10,6 +10,7 @@ $tests = array(
 	__DIR__ . '/unit-multisite-network-and-abilities.php',
 	__DIR__ . '/smoke-tier-a-updater-uninstall.php',
 	__DIR__ . '/unit-l0-ecosystem-and-help.php',
+	__DIR__ . '/unit-golden-template-v0162.php',
 );
 
 $php = PHP_BINARY ?: 'php';

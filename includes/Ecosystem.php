@@ -44,16 +44,19 @@ class Ecosystem
         }
         self::$initialized = true;
 
+        if (class_exists(__NAMESPACE__ . '\\Telemetry', false)) {
+            Telemetry::init();
+        }
         add_filter('wenpai_plugin_display', [self::class, 'filter_whitelabel_links'], 99, 2);
-        add_filter('wenpai_site_diagnostics', [self::class, 'filter_site_diagnostics'], 10, 1);
-        add_filter('wenpai_admin_ui_site_diagnostics', [self::class, 'filter_site_diagnostics'], 10, 1);
-        add_filter('wpcy_service_status', [self::class, 'filter_wpcy_service_status'], 10, 2);
+        add_filter('wenpai_site_diagnostics', [self::class, 'filter_site_diagnostics'], 20, 1);
+        add_filter('wenpai_admin_ui_site_diagnostics', [self::class, 'filter_site_diagnostics'], 20, 1);
+        add_filter('wpcy_service_status', [self::class, 'filter_wpcy_service_status'], 20, 2);
         add_action('admin_enqueue_scripts', [self::class, 'enqueue_kit_assets']);
     }
 
     public static function enqueue_kit_assets(string $hook_suffix = ''): void
     {
-        if ('tools_page_' . self::SLUG !== $hook_suffix) {
+        if (!in_array($hook_suffix, ['tools_page_' . self::SLUG, 'settings_page_' . NetworkAdmin::MENU_SLUG], true)) {
             return;
         }
         if (function_exists('wenpai_admin_ui_boot')) {
@@ -212,7 +215,8 @@ class Ecosystem
         $snap = self::runtime_snapshot();
         $version = defined('FEIMAIL_SMTP_VERSION') ? (string) FEIMAIL_SMTP_VERSION : '1.1.1';
 
-        $diagnostics[self::SLUG] = [
+        $prev = isset($diagnostics[self::SLUG]) && is_array($diagnostics[self::SLUG]) ? $diagnostics[self::SLUG] : [];
+        $diagnostics[self::SLUG] = array_merge($prev, [
             'slug'    => self::SLUG,
             'name'    => $display['brand'],
             'version' => $version,
@@ -230,7 +234,7 @@ class Ecosystem
                 'sent'         => (string) $snap['sent'],
                 'failed'       => (string) $snap['failed'],
             ],
-        ];
+        ]);
 
         return $diagnostics;
     }
@@ -372,9 +376,12 @@ class Ecosystem
             echo '<div class="wenpai-app">';
         }
         \Wenpai_Admin_UI::help_page([
-            'slug'        => self::SLUG,
-            'whitelabel'  => $whitelabel,
-            'quick_links' => $quick_links,
+            'slug'             => self::SLUG,
+            'whitelabel'       => $whitelabel,
+            'quick_links'      => $quick_links,
+            'telemetry_opt_in' => class_exists(__NAMESPACE__ . '\\Telemetry', false)
+                ? Telemetry::help_page_config($display)
+                : [],
             'faq_title'   => '常见问题与排障指南',
             'groups'      => [
                 [

@@ -24,6 +24,11 @@ function feimail_smtp_uninstall_site_data() {
 		'feimail_smtp_stats',
 		'feimail_smtp_auto_clear_days',
 		'feimail_smtp_migration_done',
+		'feimail_smtp_ms_store',
+		'feimail_smtp_telemetry_opt_in',
+		'_feimail_smtp_demo_backup',
+		'_feimail_smtp_demo_state',
+		'_feimail_smtp_demo_stats',
 	);
 
 	if ( function_exists( 'delete_option' ) ) {
@@ -74,6 +79,7 @@ function feimail_smtp_uninstall_site_data() {
 
 	if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
 		wp_clear_scheduled_hook( 'feimail_smtp_auto_clear_logs' );
+		wp_clear_scheduled_hook( 'wenpai_core_usage_beacon_feimail_smtp' );
 	}
 }
 
@@ -85,6 +91,8 @@ function feimail_smtp_uninstall_site_data() {
 function feimail_smtp_uninstall_network_data() {
 	if ( function_exists( 'delete_site_option' ) ) {
 		delete_site_option( 'feimail_smtp_network_options' );
+		delete_site_option( 'feimail_smtp_ms_store' );
+		delete_site_option( 'wenpai_core_hide_subsite_menu_feimail-smtp' );
 	}
 
 	if (
