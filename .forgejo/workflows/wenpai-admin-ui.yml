@@ -15,7 +15,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE: '1'
       WENPAI_KIT_DIR: lib/wenpai-admin-ui
       WENPAI_KIT_VERSION: '0.16.2'
-      WENPAI_CORE_VERSION: '0.1.0'
+      WENPAI_CORE_VERSION: '0.2.0'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
