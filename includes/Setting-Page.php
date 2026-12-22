@@ -7,14 +7,30 @@ function feimail_smtp_setting_page() {
     if (!current_user_can('manage_options')) wp_die('Insufficient privileges!');
     $rawOptions = get_option('feimail_smtp_options', []);
     $smtpOptions = array_merge(\FeiMailSmtp\NetworkConfig::default_site_options(), is_array($rawOptions) ? $rawOptions : []);
+    if (function_exists('wenpai_admin_ui_boot')) {
+        wenpai_admin_ui_boot();
+    }
     $currentTab = feimail_smtp_get_current_tab();
+    $displayMeta = \FeiMailSmtp\Ecosystem::display_meta();
+    $shellCfg = \FeiMailSmtp\Ecosystem::build_shell_config($currentTab);
+    $hasShell = class_exists('Wenpai_Admin_Shell', false);
+    if ($hasShell) {
+        \Wenpai_Admin_Shell::open($shellCfg);
+    } else {
+        echo '<div class="wrap">';
+    }
     ?>
-    <div class="wrap">
-        <h1><?php esc_html_e('FeiMail SMTP', 'feimail-smtp'); ?>
+        <?php if (!$hasShell): ?>
+        <h1><?php echo esc_html($displayMeta['brand']); ?>
             <span style="font-size: 13px; padding-left: 10px;"><?php printf(esc_html__('Version: %s', 'feimail-smtp'), esc_html(FEIMAIL_SMTP_VERSION)); ?></span>
-            <a href="https://feimail.com/document/" target="_blank" class="button button-secondary" style="margin-left: 10px;"><?php esc_html_e('Document', 'feimail-smtp'); ?></a>
-            <a href="https://feimail.com/forums/" target="_blank" class="button button-secondary"><?php esc_html_e('Support', 'feimail-smtp'); ?></a>
+            <?php if (!empty($displayMeta['docs_url'])): ?>
+            <a href="<?php echo esc_url($displayMeta['docs_url']); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary" style="margin-left: 10px;"><?php esc_html_e('Document', 'feimail-smtp'); ?></a>
+            <?php endif; ?>
+            <?php if (!empty($displayMeta['support_url'])): ?>
+            <a href="<?php echo esc_url($displayMeta['support_url']); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary"><?php esc_html_e('Support', 'feimail-smtp'); ?></a>
+            <?php endif; ?>
         </h1>
+        <?php endif; ?>
 
         <div id="feimail-smtp-notices"></div>
 
@@ -196,6 +212,10 @@ function feimail_smtp_setting_page() {
                         <button id="save-auto-clear" class="button button-primary"><?php esc_html_e('Save Auto-Clear', 'feimail-smtp'); ?></button>
                     </p>
                 </div>
+
+                <div class="styles-section" data-section="help" style="<?php echo $currentTab === 'help' ? '' : 'display: none;'; ?>">
+                    <?php \FeiMailSmtp\Ecosystem::render_help_tab(!$hasShell); ?>
+                </div>
             </div>
         </div>
 
@@ -230,7 +250,13 @@ function feimail_smtp_setting_page() {
                 </tbody>
             </table>
         </div>
-    </div>
+    <?php
+    if ($hasShell) {
+        \Wenpai_Admin_Shell::close($shellCfg);
+    } else {
+        echo '</div>';
+    }
+    ?>
 
     <script type="text/javascript">
     jQuery(document).ready(function($) {

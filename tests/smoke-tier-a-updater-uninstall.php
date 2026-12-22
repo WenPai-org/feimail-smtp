@@ -254,7 +254,7 @@ $mock_updater = new \WenPai\PluginCore\Updater\UpdaterClient(
 	FEIMAIL_SMTP_VERSION,
 	array(
 		'slug'      => 'feimail-smtp',
-		'home_url'  => 'https://wenpai.org/plugins/feimail-smtp',
+		'home_url'  => 'https://feimail.com/',
 		'api_url'   => 'https://updates.wenpai.net/feimail-smtp',
 		'transport' => static function ( string $url, array $args = array() ) use ( &$captured_url ): array {
 			$captured_url = $url;
