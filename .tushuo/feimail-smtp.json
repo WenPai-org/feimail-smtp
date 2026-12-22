@@ -1,0 +1,171 @@
+{
+  "name": "feimail-smtp",
+  "title": "菲邮 SMTP（FeiMail SMTP）发信配置与日志排障教程",
+  "plugin": "feimail-smtp",
+  "preset": "tutorial",
+  "wpAdminPath": "tools.php?page=feimail-smtp&tab=config",
+  "readyWait": 800,
+  "setup": [
+    {
+      "waitFor": ".wenpai-app",
+      "timeout": 10000
+    }
+  ],
+  "shots": [
+    {
+      "name": "smtp-config",
+      "title": "选择邮箱服务商预设并配置加密发信参数",
+      "caption": "在发信配置页签中，可选择国内或国际常见邮箱预设自动填入主机与端口，并使用 SSL 或 TLS 加密通道。",
+      "do": [
+        {
+          "waitFor": "#feimail-smtp-config-form",
+          "timeout": 10000
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "#configSelect",
+          "label": "选择常用邮箱服务商一键填充主机与加密端口"
+        },
+        {
+          "n": 2,
+          "sel": "#host",
+          "label": "核对 SMTP 发信服务器主机地址"
+        },
+        {
+          "n": 3,
+          "sel": "#feimail-smtp-port",
+          "label": "优先使用 465（SSL）或 587（TLS）加密端口"
+        },
+        {
+          "n": 4,
+          "sel": "#feimail-smtp-save-btn",
+          "label": "保存发信参数并自动校验凭据连通状态"
+        }
+      ],
+      "masks": [
+        {
+          "sel": "#feimail-smtp-from",
+          "style": "blur"
+        },
+        {
+          "sel": "#feimail-smtp-username",
+          "style": "blur"
+        },
+        {
+          "sel": "#feimail-smtp-password",
+          "style": "blur"
+        }
+      ]
+    },
+    {
+      "name": "test-email",
+      "title": "发送即时测试邮件验证通道连通性",
+      "caption": "切换至发信测试页签，向指定收件箱发送一封测试邮件，实时确认认证与投递结果。",
+      "do": [
+        {
+          "click": ".styles-tab[data-tab=\"testing\"]"
+        },
+        {
+          "waitFor": "#feimail-smtp-test-form",
+          "timeout": 10000
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "#feimail-smtp-test-to",
+          "label": "填写用于接收连通性验证邮件的地址"
+        },
+        {
+          "n": 2,
+          "sel": "#feimail-smtp-test-subject",
+          "label": "自定义测试邮件标题便于在收件箱检索"
+        },
+        {
+          "n": 3,
+          "sel": "#feimail-smtp-send-test-btn",
+          "label": "点击立即发送测试邮件并查看返回状态"
+        }
+      ],
+      "masks": [
+        {
+          "sel": "#feimail-smtp-test-to",
+          "style": "blur"
+        }
+      ]
+    },
+    {
+      "name": "email-logs",
+      "title": "巡检发信日志与自动清理周期",
+      "caption": "在发信日志页签查看历史投递记录与错误码，并设置定期自动清理天数以控制数据表体积。",
+      "do": [
+        {
+          "click": ".styles-tab[data-tab=\"logs\"]"
+        },
+        {
+          "waitFor": "#feimail-smtp-log",
+          "timeout": 10000
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "#feimail-smtp-log",
+          "label": "按时间倒序排查发信记录与 SMTP 错误摘要"
+        },
+        {
+          "n": 2,
+          "sel": "#auto-clear-days",
+          "label": "设置历史日志保留天数并启用每日定时清理"
+        },
+        {
+          "n": 3,
+          "sel": "#refresh-logs",
+          "label": "手动刷新当前日志列表或一键清空"
+        }
+      ]
+    },
+    {
+      "name": "help-and-privacy",
+      "title": "零凭据环境诊断与默认关闭的匿名统计开关",
+      "caption": "帮助页提供不含任何账号密码的脱敏诊断摘要，匿名使用统计严格默认关闭，文档链接统一指向文派文档中心。",
+      "do": [
+        {
+          "click": ".styles-tab[data-tab=\"help\"]"
+        },
+        {
+          "waitFor": "[data-wenpai-telemetry-card=\"1\"]",
+          "timeout": 10000
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "[data-wenpai-telemetry-card=\"1\"]",
+          "label": "匿名使用情况统计默认关闭，由管理员按需自愿开启"
+        },
+        {
+          "n": 2,
+          "sel": ".wenpai-help-page",
+          "label": "复制零凭据环境诊断摘要用于社区排障"
+        },
+        {
+          "n": 3,
+          "sel": "a[href*=\"wpcy.com/document\"]",
+          "label": "查阅文派官方文档中心的邮箱授权码配置指南"
+        }
+      ]
+    }
+  ]
+}

@@ -205,6 +205,9 @@ class NetworkConfig
         if (function_exists('update_site_option')) {
             update_site_option(self::SITE_OPTION, $clean);
         }
+        if (class_exists(__NAMESPACE__ . '\\MultisiteStore', false)) {
+            MultisiteStore::save_network_values($clean);
+        }
         return $clean;
     }
 
@@ -316,8 +319,11 @@ class NetworkConfig
                     $resolved['disable_logs'] = 'yes';
                 }
             } elseif ('full' === $allow && !$use_net_default) {
-                if ($site_host !== '' && is_email($site_from)) {
-                    $resolved = [
+                $explicit_locks = class_exists(__NAMESPACE__ . '\\MultisiteStore', false)
+                    ? MultisiteStore::get_explicit_locked_keys()
+                    : [];
+                if ($site_host !== '' && is_email($site_from) && !in_array('host', $explicit_locks, true)) {
+                    $candidate = [
                         'mode'           => 'subsite_override',
                         'override_scope' => 'full',
                         'driver'         => 'smtp',
@@ -331,7 +337,13 @@ class NetworkConfig
                         'from_name'      => $site_from_name !== '' ? $site_from_name : $net['from_name'],
                         'disable_logs'   => ('yes' === $site['disable_logs']) ? 'yes' : $net['disable_logs'],
                     ];
-                } elseif ($site_from_name !== '') {
+                    foreach ($explicit_locks as $lk) {
+                        if (array_key_exists($lk, $resolved)) {
+                            $candidate[$lk] = $resolved[$lk];
+                        }
+                    }
+                    $resolved = $candidate;
+                } elseif ($site_from_name !== '' && !in_array('from_name', $explicit_locks, true)) {
                     $resolved['from_name'] = $site_from_name;
                     $resolved['mode'] = 'subsite_override';
                     $resolved['override_scope'] = 'from_name';
