@@ -7,6 +7,7 @@ declare(strict_types=1);
  */
 
 $tests = array(
+	__DIR__ . '/unit-test-email.php',
 	__DIR__ . '/unit-multisite-network-and-abilities.php',
 	__DIR__ . '/smoke-tier-a-updater-uninstall.php',
 	__DIR__ . '/unit-l0-ecosystem-and-help.php',

@@ -443,8 +443,8 @@ function feimail_smtp_test_email() {
         return;
     }
     $to = sanitize_email(wp_unslash(trim($_POST['to'])));
-    $subject = sanitize_text_field(trim($_POST['subject']));
-    $message = sanitize_textarea_field(trim($_POST['message']));
+    $subject = sanitize_text_field(trim(wp_unslash($_POST['subject'])));
+    $message = sanitize_textarea_field(trim(wp_unslash($_POST['message'])));
     if (!empty($to) && is_email($to) && !empty($subject) && !empty($message)) {
         global $phpmailer;
         if (!($phpmailer instanceof PHPMailer\PHPMailer\PHPMailer)) {
