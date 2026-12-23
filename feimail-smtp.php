@@ -91,7 +91,7 @@ if (function_exists('register_deactivation_hook')) {
     });
 }
 
-add_action('plugins_loaded', 'feimail_smtp_load_textdomain');
+add_action('init', 'feimail_smtp_load_textdomain', 1);
 function feimail_smtp_load_textdomain() {
     load_plugin_textdomain('feimail-smtp', false, dirname(plugin_basename(__FILE__)) . '/languages/');
 }
