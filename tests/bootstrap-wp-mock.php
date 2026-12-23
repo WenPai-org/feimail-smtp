@@ -8,6 +8,9 @@ declare(strict_types=1);
 define('ABSPATH', dirname(__DIR__) . '/');
 define('WPINC', 'wp-includes');
 define('ARRAY_A', 'ARRAY_A');
+if (!defined('DAY_IN_SECONDS')) {
+    define('DAY_IN_SECONDS', 86400);
+}
 define('FEIMAIL_SMTP_TESTING', true);
 define('AUTH_KEY', 'unit-test-auth-key-g-wpmu-03-fixed-entropy-01');
 define('SECURE_AUTH_KEY', 'unit-test-secure-auth-key-g-wpmu-03-fixed-entropy-02');
@@ -27,6 +30,9 @@ $GLOBALS['__wp_mock'] = [
     'abilities'          => [],
     'menus'              => [],
     'dbdelta_tables'     => [],
+    'dbdelta_sql'        => [],
+    'scheduled_events'   => [],
+    'option_autoload'    => [],
     'last_json'          => null,
 ];
 
@@ -54,7 +60,8 @@ function get_current_blog_id(): int { return (int) $GLOBALS['__wp_mock']['curren
 function get_sites($args = []): array { return $GLOBALS['__wp_mock']['site_ids']; }
 function dbDelta($sql): array
 {
-    if (preg_match('/CREATE TABLE IF NOT EXISTS `([^`]+)`/i', (string) $sql, $m)) {
+    $GLOBALS['__wp_mock']['dbdelta_sql'][] = (string) $sql;
+    if (preg_match('/CREATE TABLE(?:\s+IF NOT EXISTS)?\s+`?([A-Za-z0-9_]+)`?/i', (string) $sql, $m)) {
         $GLOBALS['__wp_mock']['dbdelta_tables'][] = $m[1];
     }
     return [];
@@ -115,8 +122,20 @@ function is_admin(): bool { return true; }
 function get_current_screen() { return null; }
 function load_plugin_textdomain($domain, $deprecated = false, $plugin_rel_path = false): bool { return true; }
 function register_activation_hook($file, $callback): void {}
-function wp_next_scheduled($hook) { return time() + 3600; }
-function wp_schedule_event($timestamp, $recurrence, $hook): bool { return true; }
+function wp_next_scheduled($hook)
+{
+    $blog = get_current_blog_id();
+    return $GLOBALS['__wp_mock']['scheduled_events'][$blog][$hook]['timestamp'] ?? false;
+}
+function wp_schedule_event($timestamp, $recurrence, $hook): bool
+{
+    $blog = get_current_blog_id();
+    $GLOBALS['__wp_mock']['scheduled_events'][$blog][$hook] = [
+        'timestamp'  => (int) $timestamp,
+        'recurrence' => (string) $recurrence,
+    ];
+    return true;
+}
 
 function checked($checked, $current = true, $display = true): string
 {
@@ -150,7 +169,7 @@ function check_ajax_referer($action = -1, $query_arg = false, $stop = true): boo
 function submit_button($text = 'Save Changes'): void { echo '<button type="submit">' . esc_html($text) . '</button>'; }
 function wp_send_json($response): void { $GLOBALS['__wp_mock']['last_json'] = $response; }
 function wp_send_json_success($data = null): void { $GLOBALS['__wp_mock']['last_json'] = ['success' => true, 'data' => $data]; }
-function wp_send_json_error($data = null): void { $GLOBALS['__wp_mock']['last_json'] = ['success' => false, 'data' => $data]; }
+function wp_send_json_error($data = null, $status_code = null): void { $GLOBALS['__wp_mock']['last_json'] = ['success' => false, 'data' => $data, 'status_code' => $status_code]; }
 function current_user_can(string $capability): bool { return !empty($GLOBALS['__wp_mock']['caps'][$capability]); }
 
 function get_option(string $option, $default = false)
@@ -165,12 +184,16 @@ function add_option(string $option, $value = '', $deprecated = '', $autoload = '
     $blog = get_current_blog_id();
     if (array_key_exists($option, $GLOBALS['__wp_mock']['options'][$blog] ?? [])) return false;
     $GLOBALS['__wp_mock']['options'][$blog][$option] = $value;
+    $GLOBALS['__wp_mock']['option_autoload'][$blog][$option] = $autoload;
     return true;
 }
 function update_option(string $option, $value, $autoload = null): bool
 {
     $blog = get_current_blog_id();
     $GLOBALS['__wp_mock']['options'][$blog][$option] = $value;
+    if (null !== $autoload) {
+        $GLOBALS['__wp_mock']['option_autoload'][$blog][$option] = $autoload;
+    }
     return true;
 }
 
@@ -251,11 +274,34 @@ class MockWpdb
 {
     public $prefix = 'wp_';
     public $base_prefix = 'wp_';
+    public $options = 'wp_options';
     public $last_error = '';
     public $insert_id = 0;
     public $tables = [];
+    public $queries = [];
 
-    public function set_blog(int $blog_id): void { $this->prefix = $blog_id > 1 ? "wp_{$blog_id}_" : 'wp_'; }
+    public function set_blog(int $blog_id): void
+    {
+        $this->prefix = $blog_id > 1 ? "wp_{$blog_id}_" : 'wp_';
+        $this->options = $this->prefix . 'options';
+    }
+
+    public function get_charset_collate(): string
+    {
+        return 'DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci';
+    }
+
+    public function query(string $sql): int
+    {
+        $this->queries[] = $sql;
+        return 1;
+    }
+
+    public function get_col(string $sql): array
+    {
+        $this->queries[] = $sql;
+        return [];
+    }
 
     public function insert(string $table, array $data, $format = null): int
     {

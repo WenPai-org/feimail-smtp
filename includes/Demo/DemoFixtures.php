@@ -67,7 +67,8 @@ final class DemoFixtures {
 
 		$fixture = DemoCatalog::fixture_for_state( $clean_state );
 		foreach ( $fixture['site'] as $opt_key => $opt_val ) {
-			update_option( $opt_key, $opt_val );
+			$autoload = in_array( $opt_key, array( 'feimail_smtp_stats', 'feimail_smtp_auto_clear_days' ), true ) ? false : null;
+			update_option( $opt_key, $opt_val, $autoload );
 		}
 		update_option( Telemetry::OPT_IN_OPTION, 0, false );
 

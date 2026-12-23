@@ -1,7 +1,7 @@
 === FeiMail SMTP ===
 Contributors: feimail, wenpai
 Tags: smtp, email, wp_mail, mail log, multisite
-Requires at least: 5.9
+Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.1.1

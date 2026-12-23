@@ -54,6 +54,9 @@ class NetworkAdmin {
 				if ( function_exists( 'feimail_smtp_set_stats' ) ) {
 					feimail_smtp_set_stats();
 				}
+				if ( function_exists( 'feimail_smtp_ensure_auto_clear_scheduled' ) ) {
+					feimail_smtp_ensure_auto_clear_scheduled();
+				}
 			} finally {
 				restore_current_blog();
 			}
