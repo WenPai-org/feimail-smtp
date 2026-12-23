@@ -32,7 +32,7 @@ echo "=== FeiMail SMTP Tier-A Dual-Kernel, UpdaterClient & Uninstall Smoke Tests
 // 1. Header & PUC removal checks.
 $main_src = (string) file_get_contents( $root . '/feimail-smtp.php' );
 $has_uri  = (bool) preg_match( '/^\s*\*\s*Update URI:\s*(\S+)\s*$/m', $main_src, $uri_m );
-$assert( $has_uri && 'https://updates.wenpai.net/feimail-smtp' === ( $uri_m[1] ?? '' ), 'feimail-smtp.php declares Update URI: https://updates.wenpai.net/feimail-smtp' );
+$assert( $has_uri && 'https://updates.wenpai.net' === ( $uri_m[1] ?? '' ), 'feimail-smtp.php declares Update URI: https://updates.wenpai.net' );
 $assert( ! is_dir( $root . '/lib/plugin-update-checker' ), 'lib/plugin-update-checker directory removed' );
 $assert( false === strpos( $main_src, 'PucFactory' ) && false === strpos( $main_src, 'updates.weixiaoduo.com' ), 'feimail-smtp.php has zero PUC v5.3 or updates.weixiaoduo.com references' );
 $assert( false !== strpos( $main_src, 'lib/wenpai-admin-ui/php/load.php' ) && false !== strpos( $main_src, 'lib/wenpai-admin-ui/core/load.php' ), 'feimail-smtp.php requires both php/load.php and core/load.php' );
@@ -247,7 +247,7 @@ $yielded = feimail_smtp_init_updater();
 $assert( $yielded instanceof \WenPai\PluginCore\Updater\UpdaterClient && ! $yielded->is_registered(), 'UpdaterClient yields cleanly when feimail_smtp_updater_override is true' );
 unset( $GLOBALS['fm_smoke_override']['feimail_smtp_updater_override'] );
 
-// Verify mock update-check hits https://updates.wenpai.net/feimail-smtp/update-check.
+// Verify mock update-check hits https://updates.wenpai.net/api/v1/update-check.
 $captured_url = '';
 $mock_updater = new \WenPai\PluginCore\Updater\UpdaterClient(
 	'feimail-smtp/feimail-smtp.php',
@@ -255,7 +255,7 @@ $mock_updater = new \WenPai\PluginCore\Updater\UpdaterClient(
 	array(
 		'slug'      => 'feimail-smtp',
 		'home_url'  => 'https://feimail.com/',
-		'api_url'   => 'https://updates.wenpai.net/feimail-smtp',
+		'api_url'   => 'https://updates.wenpai.net/api/v1',
 		'transport' => static function ( string $url, array $args = array() ) use ( &$captured_url ): array {
 			$captured_url = $url;
 			return array(
@@ -277,7 +277,7 @@ $mock_updater = new \WenPai\PluginCore\Updater\UpdaterClient(
 	)
 );
 $update_obj = $mock_updater->check_update( false, array( 'Version' => FEIMAIL_SMTP_VERSION ), 'feimail-smtp/feimail-smtp.php', array() );
-$assert( 'https://updates.wenpai.net/feimail-smtp/update-check' === $captured_url, 'UpdaterClient requests https://updates.wenpai.net/feimail-smtp/update-check' );
+$assert( 'https://updates.wenpai.net/api/v1/update-check' === $captured_url, 'UpdaterClient requests https://updates.wenpai.net/api/v1/update-check' );
 $assert( is_object( $update_obj ) && '1.2.0' === ( $update_obj->new_version ?? '' ), 'UpdaterClient returns update payload for newer version' );
 
 // 4. Uninstall.php guard & cleanup tests.

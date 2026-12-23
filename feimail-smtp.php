@@ -12,7 +12,7 @@
  * Tested up to: 7.2
  * Requires PHP: 7.4
  * Text Domain: feimail-smtp
- * Update URI: https://updates.wenpai.net/feimail-smtp
+ * Update URI: https://updates.wenpai.net
  */
 
 if (!defined('ABSPATH')) {
@@ -488,7 +488,7 @@ function feimail_smtp_init_updater() {
         [
             'slug'     => FEIMAIL_SMTP_PLUGIN_SLUG,
             'home_url' => 'https://feimail.com/',
-            'api_url'  => 'https://updates.wenpai.net/feimail-smtp',
+            'api_url'  => 'https://updates.wenpai.net/api/v1',
         ]
     );
     $updater->register();

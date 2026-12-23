@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Release Plugin Check for FeiMail SMTP (self-hosted Update URI: https://updates.wenpai.net/feimail-smtp).
+# Release Plugin Check for FeiMail SMTP (self-hosted Update URI: https://updates.wenpai.net).
 PLUGIN_SLUG="feimail-smtp"
 IGNORE_CODES="plugin_updater_detected"
 ZIP_PATH=""

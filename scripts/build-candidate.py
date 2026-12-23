@@ -15,7 +15,7 @@ import zipfile
 
 PLUGIN_SLUG = "feimail-smtp"
 MAIN_FILE = "feimail-smtp.php"
-EXPECTED_UPDATE_URI = "https://updates.wenpai.net/feimail-smtp"
+EXPECTED_UPDATE_URI = "https://updates.wenpai.net"
 
 RUNTIME_ROOTS = (
     "assets/",
