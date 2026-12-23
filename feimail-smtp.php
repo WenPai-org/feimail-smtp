@@ -8,7 +8,8 @@
  * Author URI: https://feimail.com/
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Requires at least: 5.9
+ * Requires at least: 6.2
+ * Tested up to: 7.2
  * Requires PHP: 7.4
  * Text Domain: feimail-smtp
  * Update URI: https://updates.wenpai.net/feimail-smtp
@@ -96,21 +97,25 @@ function feimail_smtp_load_textdomain() {
 }
 
 
-// [CC] 2026-11-12: fewmail→feimail 品牌更名迁移（options / stats / 日志表），跑一次即止。
-add_action('admin_init', function () {
-    if (get_option('feimail_smtp_migration_done')) {
+// [CC] 2026-11-12: fewmail→feimail 品牌更名迁移与增量升级（options / stats / 日志表 / 默认 30 天 TTL 清理）。
+add_action('admin_init', 'feimail_smtp_maybe_upgrade');
+function feimail_smtp_maybe_upgrade() {
+    $migration_version = (int) get_option('feimail_smtp_migration_done', 0);
+    if ($migration_version >= 2) {
         return;
     }
     global $wpdb;
 
-    // 1) 旧前缀 option 全量搬新名；激活钩子已建的新默认值以旧值覆盖（旧数据为准）
-    $old_options = $wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'fewmail\\_smtp\\_%'");
-    foreach ((array) $old_options as $old_name) {
-        $new_name = 'feimail' . substr($old_name, strlen('fewmail'));
-        update_option($new_name, get_option($old_name), true);
-    }
+    if ($migration_version < 1) {
+        // 1) 旧前缀 option 全量搬新名；激活钩子已建的新默认值以旧值覆盖（旧数据为准）
+        $old_options = $wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'fewmail\\_smtp\\_%'");
+        foreach ((array) $old_options as $old_name) {
+            $new_name = 'feimail' . substr($old_name, strlen('fewmail'));
+            $autoload = in_array($new_name, ['feimail_smtp_stats', 'feimail_smtp_auto_clear_days'], true) ? false : true;
+            update_option($new_name, get_option($old_name), $autoload);
+        }
 
-    // 2) 日志表：新表未建则直接改名；已建（激活钩子建了空表）则并入后删旧表
+        // 2) 日志表：新表未建则直接改名；已建（激活钩子建了空表）则并入后删旧表
     $old_table = $wpdb->prefix . 'fewmail_smtp_logs';
     $new_table = $wpdb->prefix . 'feimail_smtp_logs';
     if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $old_table)) === $old_table) {
@@ -122,22 +127,32 @@ add_action('admin_init', function () {
         }
     }
 
-    // 3) 存量表 schema 修复：老版建表缺 embeds（wp_mail 参数列），补齐
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $new_table)) === $new_table) {
-        $cols = $wpdb->get_col("SHOW COLUMNS FROM {$new_table}");
-        if (is_array($cols) && ! in_array('embeds', $cols, true)) {
-            $wpdb->query("ALTER TABLE {$new_table} ADD COLUMN embeds TEXT NULL AFTER error");
-        }
     }
 
-    update_option('feimail_smtp_migration_done', 1, true);
-});
+    // 3) 通过标准 dbDelta() 对齐表结构（含 embeds 列）并启用默认 30 天日志清理调度
+    feimail_smtp_install_table();
+    feimail_smtp_ensure_auto_clear_scheduled();
+
+    update_option('feimail_smtp_migration_done', 2, false);
+}
+
+function feimail_smtp_ensure_auto_clear_scheduled() {
+    if (false === get_option('feimail_smtp_auto_clear_days', false)) {
+        add_option('feimail_smtp_auto_clear_days', 30, '', false);
+    }
+    if (function_exists('wp_next_scheduled') && function_exists('wp_schedule_event')) {
+        if (!wp_next_scheduled('feimail_smtp_auto_clear_logs')) {
+            wp_schedule_event(time(), 'daily', 'feimail_smtp_auto_clear_logs');
+        }
+    }
+}
 
 function feimail_smtp_activate($network_wide = false) {
     ob_start();
     NetworkAdmin::activate((bool) $network_wide, function () {
         feimail_smtp_set_options();
         feimail_smtp_set_stats();
+        feimail_smtp_ensure_auto_clear_scheduled();
     });
     $output = ob_get_contents();
     if (!empty($output)) {
@@ -173,24 +188,25 @@ function feimail_smtp_set_stats() {
         'last_send_time' => null
     ];
     if (!get_option('feimail_smtp_stats')) {
-        add_option('feimail_smtp_stats', $stats, '', 'yes');
+        add_option('feimail_smtp_stats', $stats, '', false);
     }
 }
 
 function feimail_smtp_install_table() {
     global $wpdb;
-    $tableName = $wpdb->prefix . 'feimail_smtp_logs';
-    $sql = "CREATE TABLE IF NOT EXISTS `" . $tableName . "` (
-                `id` BIGINT unsigned NOT NULL AUTO_INCREMENT,
-                `timestamp` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                `to` VARCHAR(200) NOT NULL DEFAULT '0',
-                `subject` VARCHAR(200) NOT NULL DEFAULT '0',
-                `message` TEXT NULL,
-                `headers` TEXT NULL,
-                `error` TEXT NULL,
-                `embeds` TEXT NULL,
-                PRIMARY KEY (`id`)
-            ) DEFAULT CHARACTER SET = utf8 DEFAULT COLLATE utf8_general_ci;";
+    $table_name      = $wpdb->prefix . 'feimail_smtp_logs';
+    $charset_collate = $wpdb->get_charset_collate();
+    $sql             = "CREATE TABLE {$table_name} (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        timestamp timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        `to` varchar(200) NOT NULL DEFAULT '0',
+        subject varchar(200) NOT NULL DEFAULT '0',
+        message text NULL,
+        headers text NULL,
+        error text NULL,
+        embeds text NULL,
+        PRIMARY KEY  (id)
+    ) {$charset_collate};";
     if (!function_exists('dbDelta')) {
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
     }
@@ -231,7 +247,7 @@ function feimail_smtp_log_mails($parts) {
     $stats = get_option('feimail_smtp_stats', []);
     $stats = is_array($stats) ? $stats : [];
     $stats['total_emails'] = ($stats['total_emails'] ?? 0) + 1;
-    update_option('feimail_smtp_stats', $stats);
+    update_option('feimail_smtp_stats', $stats, false);
     Db::$id = Db::create()->insert($data);
     return $parts;
 }
@@ -243,7 +259,7 @@ function feimail_smtp_update_failed_status($wp_error) {
     $stats = is_array($stats) ? $stats : [];
     $stats['failed_sends'] = ($stats['failed_sends'] ?? 0) + 1;
     $stats['last_send_time'] = current_time('mysql');
-    update_option('feimail_smtp_stats', $stats);
+    update_option('feimail_smtp_stats', $stats, false);
     if ('yes' !== ($resolved['disable_logs'] ?? '')) {
         $data = $wp_error->get_error_data('wp_mail_failed');
         unset($data['phpmailer_exception_code']);
@@ -261,7 +277,7 @@ function feimail_smtp_update_success_status($mail_data) {
     $stats = get_option('feimail_smtp_stats', []);
     $stats['successful_sends'] = ($stats['successful_sends'] ?? 0) + 1;
     $stats['last_send_time'] = current_time('mysql');
-    update_option('feimail_smtp_stats', $stats);
+    update_option('feimail_smtp_stats', $stats, false);
 }
 
 add_action('phpmailer_init', 'feimail_smtp_init');

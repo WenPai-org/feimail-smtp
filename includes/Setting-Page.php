@@ -426,7 +426,7 @@ function feimail_smtp_setting_page() {
 
             if (providerValue) {
                 var linkText = '<?php echo esc_js(__('Get settings for %s', 'feimail-smtp')); ?>'.replace('%s', providerName);
-                $('#provider-link').html('<a href="https://wpcy.com/document' + (providerValue ? '#' + providerValue : '') + '" target="_blank" style="color: #007cba; text-decoration: none;">' + linkText + ' ↗</a>');
+                $('#provider-link').html('<a href="https://wpcy.com/document' + (providerValue ? '#' + providerValue : '') + '" target="_blank" rel="noopener noreferrer" style="color: #007cba; text-decoration: none;">' + linkText + ' ↗</a>');
                 var tipText = '<?php echo esc_js(__('Please ensure you have the correct username and password for %s.', 'feimail-smtp')); ?>'.replace('%s', providerName);
                 $('#provider-tip').text(tipText);
             } else {

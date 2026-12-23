@@ -16,6 +16,10 @@ add_action('wp_ajax_feimail_smtp_clear_logs', 'feimail_smtp_clear_logs');
 add_action('wp_ajax_feimail_smtp_save_auto_clear', 'feimail_smtp_save_auto_clear');
 
 function feimail_smtp_get_logs() {
+    if ( ! current_user_can( 'manage_options' ) ) {
+        wp_send_json_error( array( 'message' => esc_html__( '无权执行此操作。', 'feimail-smtp' ) ), 403 );
+        return;
+    }
     check_ajax_referer('feimail_smtp_logs', 'security');
     $result = Db::create()->get();
     $records_count = Db::create()->records_count();
@@ -44,17 +48,25 @@ function feimail_smtp_get_logs() {
 }
 
 function feimail_smtp_clear_logs() {
+    if ( ! current_user_can( 'manage_options' ) ) {
+        wp_send_json_error( array( 'message' => esc_html__( '无权执行此操作。', 'feimail-smtp' ) ), 403 );
+        return;
+    }
     check_ajax_referer('feimail_smtp_logs', 'security');
     global $wpdb;
     $table = $wpdb->prefix . 'feimail_smtp_logs';
-    $wpdb->query("TRUNCATE TABLE $table");
+    $wpdb->query("DELETE FROM {$table}");
     wp_send_json_success(['message' => esc_html__('Logs cleared successfully!', 'feimail-smtp')]);
 }
 
 function feimail_smtp_save_auto_clear() {
+    if ( ! current_user_can( 'manage_options' ) ) {
+        wp_send_json_error( array( 'message' => esc_html__( '无权执行此操作。', 'feimail-smtp' ) ), 403 );
+        return;
+    }
     check_ajax_referer('feimail_smtp_logs', 'security');
-    $days = isset($_POST['days']) ? absint($_POST['days']) : 30;
-    update_option('feimail_smtp_auto_clear_days', $days);
+    $days = isset($_POST['days']) ? max(1, absint($_POST['days'])) : 30;
+    update_option('feimail_smtp_auto_clear_days', $days, false);
     if (!wp_next_scheduled('feimail_smtp_auto_clear_logs')) {
         wp_schedule_event(time(), 'daily', 'feimail_smtp_auto_clear_logs');
     }
@@ -67,6 +79,8 @@ function feimail_smtp_auto_clear_logs() {
     global $wpdb;
     $days = get_option('feimail_smtp_auto_clear_days', 30);
     $table = $wpdb->prefix . 'feimail_smtp_logs';
-    $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE timestamp < DATE_SUB(NOW(), INTERVAL %d DAY)", $days));
+    $day_in_seconds = defined('DAY_IN_SECONDS') ? DAY_IN_SECONDS : 86400;
+    $cutoff = gmdate('Y-m-d H:i:s', time() - max(1, (int) $days) * $day_in_seconds);
+    $wpdb->query($wpdb->prepare("DELETE FROM {$table} WHERE timestamp < %s", $cutoff));
 }
 
