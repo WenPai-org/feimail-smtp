@@ -525,7 +525,7 @@ msgstr "查看通过您的 SMTP 配置已发送的电子邮件统计信息。"
 
 #: includes/Setting-Page.php:143
 msgid "Welcome to FeiMail"
-msgstr "欢迎使用菲邮（FeiMail）"
+msgstr "欢迎使用菲邮（feiMail）"
 
 #: includes/Config.php:31
 msgid "Yahoo"
@@ -546,3 +546,7 @@ msgstr "您的电子邮件服务器登录用户名。"
 #: includes/Config.php:36
 msgid "Zoho"
 msgstr "Zoho"
+
+#: includes/Ecosystem.php:292
+msgid "Help"
+msgstr "帮助"

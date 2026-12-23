@@ -35,6 +35,7 @@ function feimail_smtp_setting_page() {
         <div id="feimail-smtp-notices"></div>
 
         <div class="card">
+            <?php if (!$hasShell): ?>
             <div class="styles-sync-tabs">
                 <?php foreach (feimail_smtp_setting_page_tabs() as $tab => $label): ?>
                     <a href="<?php echo esc_url(admin_url('tools.php?page=' . FEIMAIL_SMTP_PLUGIN_SLUG . '&tab=' . $tab)); ?>"
@@ -44,6 +45,7 @@ function feimail_smtp_setting_page() {
                     </a>
                 <?php endforeach; ?>
             </div>
+            <?php endif; ?>
 
             <div class="styles-sync-content">
                 <div class="styles-section" data-section="config" style="<?php echo $currentTab === 'config' ? '' : 'display: none;'; ?>">
@@ -140,6 +142,29 @@ function feimail_smtp_setting_page() {
                                             <?php esc_html_e('Disable the email logging feature', 'feimail-smtp'); ?>
                                         </label>
                                         <p style="color: #646970; font-size: 12px; margin: 5px 0 0 0;"><?php esc_html_e('Check to stop logging sent emails.', 'feimail-smtp'); ?></p>
+                                    </td>
+                                </tr>
+                                <?php
+                                $wpcyActive = \FeiMailSmtp\Ecosystem::is_wpcy_active();
+                                $isWhitelabel = (bool) ($displayMeta['whitelabel'] || $displayMeta['hide_links']);
+                                ?>
+                                <tr>
+                                    <th><?php esc_html_e('文派叶子健康汇总', 'feimail-smtp'); ?></th>
+                                    <td>
+                                        <label<?php echo $wpcyActive ? '' : ' data-wenpai-plugin-locked="1"'; ?>>
+                                            <input type="checkbox" name="wpcy_health_sync" value="yes" <?php checked($smtpOptions['wpcy_health_sync'] ?? '', 'yes'); ?><?php echo $wpcyActive ? '' : ' disabled="disabled"'; ?> />
+                                            <?php esc_html_e('将发信成功率与熔断状态汇总至文派叶子服务总览，并继承全套白标设置', 'feimail-smtp'); ?>
+                                        </label>
+                                        <?php
+                                        if (class_exists('Wenpai_Admin_UI', false) && method_exists('Wenpai_Admin_UI', 'unlock_gate')) {
+                                            \Wenpai_Admin_UI::unlock_gate([
+                                                'requires_plugin' => 'wp-china-yes',
+                                                'feature_desc'    => __('启用文派叶子后自动汇总全站发信健康状态并继承白标隐藏外链；SMTP 发信、加密、测试与日志保持免费可用。', 'feimail-smtp'),
+                                                'whitelabel'      => $isWhitelabel,
+                                                'inline'          => true,
+                                            ]);
+                                        }
+                                        ?>
                                     </td>
                                 </tr>
                             </tbody>
@@ -302,16 +327,10 @@ function feimail_smtp_setting_page() {
             });
         });
 
-        $('.styles-tab').on('click', function(e) {
-            e.preventDefault();
-            $('.styles-tab').removeClass('active');
-            $(this).addClass('active');
-            var tab = $(this).data('tab');
-            $('.styles-section').hide();
-            $('.styles-section[data-section="' + tab + '"]').show();
-            window.location.hash = tab;
-
-            if (tab === 'logs' && !logsLoaded) {
+        function initLogsTable() {
+            if (logsLoaded || !$('#feimail-smtp-log').length) {
+                return;
+            }
                 $('.loading-dots').show();
                 dt = new DataTable('#feimail-smtp-log', {
                     "idSrc": "id",
@@ -390,9 +409,21 @@ function feimail_smtp_setting_page() {
                     });
                 });
 
-                function format(d) {
-                    return d.message;
-                }
+            function format(d) {
+                return d.message;
+            }
+        }
+
+        $('.styles-tab').on('click', function(e) {
+            e.preventDefault();
+            $('.styles-tab').removeClass('active');
+            $(this).addClass('active');
+            var tab = $(this).data('tab');
+            $('.styles-section').hide();
+            $('.styles-section[data-section="' + tab + '"]').show();
+            window.location.hash = tab;
+            if (tab === 'logs') {
+                initLogsTable();
             }
         });
 
@@ -402,9 +433,15 @@ function feimail_smtp_setting_page() {
             $('.styles-tab[data-tab="' + hash + '"]').addClass('active');
             $('.styles-section').hide();
             $('.styles-section[data-section="' + hash + '"]').show();
+            if (hash === 'logs') {
+                initLogsTable();
+            }
         } else {
             $('.styles-section').hide();
             $('.styles-section[data-section="<?php echo esc_js($currentTab); ?>"]').show();
+            if ('<?php echo esc_js($currentTab); ?>' === 'logs') {
+                initLogsTable();
+            }
         }
 
         if ('<?php echo $smtpOptions['disable_logs']; ?>' === 'yes') {
@@ -440,10 +477,12 @@ function feimail_smtp_setting_page() {
     <style>
     .wp-core-ui select { max-width: -webkit-fill-available; }
     .card { background: #fff; border: 1px solid #ccd0d4; border-radius: 4px; max-width: unset; margin-top: 20px; padding: 20px; }
+    <?php if (!$hasShell): ?>
     .styles-sync-tabs { display: flex; gap: 5px; border-bottom: 1px solid #c3c4c7; margin-bottom: 20px; }
     .styles-tab { padding: 8px 16px; border: none; background: none; cursor: pointer; font-size: 14px; border-bottom: 2px solid transparent; text-decoration: none; color: #23282d; }
     .styles-tab.active { border-bottom: 2px solid #007cba; font-weight: 600; background: #f0f0f1; }
     .styles-tab:hover:not(.active) { background: #f0f0f1; border-bottom-color: #dcdcde; }
+    <?php endif; ?>
     .styles-sync-content { flex: 1; }
     .styles-section { display: none; }
     .notice { border-radius: 3px; margin-bottom: 20px; }

@@ -26,7 +26,8 @@ class NetworkConfig
             'smtp_auth'    => 'yes',
             'username'     => '',
             'password'     => '',
-            'disable_logs' => '',
+            'disable_logs'     => '',
+            'wpcy_health_sync' => '',
         ];
     }
 

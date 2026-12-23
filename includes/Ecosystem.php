@@ -289,25 +289,26 @@ class Ecosystem
             ['id' => 'config', 'label' => esc_html__('Config', 'feimail-smtp'), 'url' => $tab_url('config'), 'icon_html' => $svg('settings')],
             ['id' => 'testing', 'label' => esc_html__('Testing', 'feimail-smtp'), 'url' => $tab_url('testing'), 'icon_html' => $svg('flash')],
             ['id' => 'logs', 'label' => esc_html__('Logs', 'feimail-smtp'), 'url' => $tab_url('logs'), 'icon_html' => $svg('overview')],
-            ['id' => 'help', 'label' => esc_html__('Help', 'feimail-smtp'), 'url' => $tab_url('help'), 'icon_html' => $svg('help')],
+            ['id' => 'help', 'label' => esc_html__('帮助', 'feimail-smtp'), 'url' => $tab_url('help'), 'icon_html' => $svg('help')],
         ];
         $links = [];
         if ('' !== $display['docs_url']) {
-            $links[] = ['url' => $display['docs_url'], 'label' => esc_html__('Document', 'feimail-smtp')];
+            $links[] = ['url' => $display['docs_url'], 'label' => esc_html__('使用文档', 'feimail-smtp')];
         }
 
         return [
             'slug'           => self::SLUG,
-            'title'          => $display['brand'],
-            'version'        => $version,
-            'home'           => $tab_url('config'),
-            'tab'            => $current_tab,
+            'name'           => $display['brand'],
+            'mark_html'      => self::brand_mark_svg(),
+            'home_url'       => $tab_url('config'),
+            'current'        => $current_tab,
             'tabs'           => $tabs,
+            'row_icon_style' => 'bare',
+            'version'        => $display['plugin_name'] . ' ' . $version,
+            'doc_url'        => $display['docs_url'],
+            'doc_label'      => esc_html__('使用文档', 'feimail-smtp'),
             'links'          => $links,
             'whitelabel'     => (bool) ($display['whitelabel'] || $display['hide_links']),
-            'footer_name'    => $display['plugin_name'],
-            'footer_version' => $version,
-            'footer_docs'    => $display['docs_url'],
         ];
     }
 
@@ -425,5 +426,40 @@ class Ecosystem
         if ($wrap_app) {
             echo '</div>';
         }
+    }
+
+    /**
+     * Brand mark SVG for the Wenpai_Admin_Shell top-left badge (envelope / mail icon).
+     */
+    public static function brand_mark_svg(): string
+    {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>';
+    }
+
+    /**
+     * Whether WP-China-Yes is active for native S2 unlock gates.
+     */
+    public static function is_wpcy_active(): bool
+    {
+        if (class_exists('Wenpai_Admin_UI', false) && method_exists('Wenpai_Admin_UI', 'is_required_plugin_active')) {
+            return (bool) \Wenpai_Admin_UI::is_required_plugin_active('wp-china-yes');
+        }
+        return false;
+    }
+
+    /**
+     * Server-side S2 unlock gate guard for wpcy_health_sync option.
+     * Preserves the stored value whenever WP-China-Yes is inactive.
+     *
+     * @param array<string, mixed> $posted   Raw posted payload.
+     * @param array<string, mixed> $existing Stored options array.
+     */
+    public static function sanitize_gated_wpcy_option(array $posted, array $existing): string
+    {
+        $prev = (isset($existing['wpcy_health_sync']) && 'yes' === (string) $existing['wpcy_health_sync']) ? 'yes' : '';
+        if (!self::is_wpcy_active()) {
+            return $prev;
+        }
+        return (!empty($posted['wpcy_health_sync']) && 'no' !== (string) $posted['wpcy_health_sync'] && '0' !== (string) $posted['wpcy_health_sync']) ? 'yes' : '';
     }
 }

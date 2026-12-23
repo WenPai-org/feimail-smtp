@@ -12,6 +12,7 @@ $tests = array(
 	__DIR__ . '/unit-l0-ecosystem-and-help.php',
 	__DIR__ . '/unit-golden-template-v0162.php',
 	__DIR__ . '/unit-p0-ajax-cap-sqlite-ttl.php',
+	__DIR__ . '/unit-wave7-s2-and-ui-fixes.php',
 );
 
 $php = PHP_BINARY ?: 'php';

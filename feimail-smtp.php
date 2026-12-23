@@ -221,7 +221,7 @@ function feimail_smtp_setting_page_tabs() {
         'config' => esc_html__('Config', 'feimail-smtp'),
         'testing' => esc_html__('Testing', 'feimail-smtp'),
         'logs' => esc_html__('Logs', 'feimail-smtp'),
-        'help' => esc_html__('Help', 'feimail-smtp'),
+        'help' => esc_html__('帮助', 'feimail-smtp'),
     ];
 }
 
@@ -425,7 +425,9 @@ function feimail_smtp_save_config() {
     $options['password'] = base64_encode(sanitize_text_field(trim($_POST['password'])));
     $options['disable_logs'] = isset($_POST['disable_logs']) ? 'yes' : '';
     $existing_site_opts = get_option('feimail_smtp_options', []);
-    $options = \FeiMailSmtp\MultisiteStore::enforce_subsite_options($options, is_array($existing_site_opts) ? $existing_site_opts : []);
+    $existing_arr = is_array($existing_site_opts) ? $existing_site_opts : [];
+    $options['wpcy_health_sync'] = \FeiMailSmtp\Ecosystem::sanitize_gated_wpcy_option($_POST, $existing_arr);
+    $options = \FeiMailSmtp\MultisiteStore::enforce_subsite_options($options, $existing_arr);
     update_option('feimail_smtp_options', $options);
     if (feimail_smtp_check_credentials($options)) {
         wp_send_json_success(['message' => esc_html__('Configuration saved successfully!', 'feimail-smtp')]);
