@@ -352,22 +352,10 @@ function feimail_smtp_add_setting_page() {
         return;
     }
     if (class_exists('Wenpai_Admin_Menu', false)) {
-        \Wenpai_Admin_Menu::register(array(
-            'slug'       => FEIMAIL_SMTP_PLUGIN_SLUG,
-            'label'      => esc_html__('菲邮', 'feimail-smtp'),
-            'title'      => esc_html__('菲邮 SMTP', 'feimail-smtp'),
-            'capability' => 'manage_options',
-            'render'     => 'feimail_smtp_setting_page',
-        ));
+        \Wenpai_Admin_Menu::register(array('slug' => FEIMAIL_SMTP_PLUGIN_SLUG, 'label' => esc_html__('菲邮', 'feimail-smtp'), 'title' => esc_html__('菲邮 SMTP', 'feimail-smtp'), 'capability' => 'manage_options', 'render' => 'feimail_smtp_setting_page'));
         return;
     }
-    add_options_page(
-        esc_html__('菲邮 SMTP', 'feimail-smtp'),
-        esc_html__('菲邮', 'feimail-smtp'),
-        'manage_options',
-        FEIMAIL_SMTP_PLUGIN_SLUG,
-        'feimail_smtp_setting_page'
-    );
+    add_options_page(esc_html__('菲邮 SMTP', 'feimail-smtp'), esc_html__('菲邮', 'feimail-smtp'), 'manage_options', FEIMAIL_SMTP_PLUGIN_SLUG, 'feimail_smtp_setting_page');
 }
 
 function feimail_smtp_init_host_select() {
