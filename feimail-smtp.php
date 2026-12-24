@@ -1,10 +1,10 @@
 <?php
 /*
- * Plugin Name: FeiMail SMTP
+ * Plugin Name: 菲邮 SMTP
  * Plugin URI: https://feimail.com/
  * Description: A WordPress email plugin that makes it convenient for users to configure SMTP settings.
  * Version: 1.1.1
- * Author: FeiMail.com
+ * Author: feiMail.com
  * Author URI: https://feimail.com/
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -340,7 +340,8 @@ function feimail_smtp_check_credentials($options = []) {
 function feimail_smtp_plugin_action_links($links, $file) {
     if ($file == urldecode(FEIMAIL_SMTP_PLUGIN_PAGE)) {
         $page = FEIMAIL_SMTP_PLUGIN_SLUG;
-        $links[] = "<a href='tools.php?page={$page}'>" . esc_html__('Settings', 'feimail-smtp') . "</a>";
+        $url = class_exists('Wenpai_Admin_Menu', false) ? \Wenpai_Admin_Menu::url($page) : admin_url('options-general.php?page=' . $page);
+        $links[] = "<a href='" . esc_url($url) . "'>" . esc_html__('设置', 'feimail-smtp') . "</a>";
     }
     return $links;
 }
@@ -350,14 +351,11 @@ function feimail_smtp_add_setting_page() {
     if (class_exists('\FeiMailSmtp\MultisiteStore', false) && \FeiMailSmtp\MultisiteStore::should_hide_subsite_menu()) {
         return;
     }
-    add_submenu_page(
-        'tools.php',
-        esc_html__('FeiMail SMTP', 'feimail-smtp'),
-        esc_html__('SMTP', 'feimail-smtp'),
-        'manage_options',
-        FEIMAIL_SMTP_PLUGIN_SLUG,
-        'feimail_smtp_setting_page'
-    );
+    if (class_exists('Wenpai_Admin_Menu', false)) {
+        \Wenpai_Admin_Menu::register(array('slug' => FEIMAIL_SMTP_PLUGIN_SLUG, 'label' => esc_html__('菲邮', 'feimail-smtp'), 'title' => esc_html__('菲邮 SMTP', 'feimail-smtp'), 'capability' => 'manage_options', 'render' => 'feimail_smtp_setting_page'));
+        return;
+    }
+    add_options_page(esc_html__('菲邮 SMTP', 'feimail-smtp'), esc_html__('菲邮', 'feimail-smtp'), 'manage_options', FEIMAIL_SMTP_PLUGIN_SLUG, 'feimail_smtp_setting_page');
 }
 
 function feimail_smtp_init_host_select() {
