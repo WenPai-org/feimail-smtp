@@ -156,7 +156,7 @@ function feimail_smtp_activate($network_wide = false) {
     });
     $output = ob_get_contents();
     if (!empty($output)) {
-        error_log('FeiMail SMTP Activation Output: ' . bin2hex($output));
+        error_log('feiMail SMTP Activation Output: ' . bin2hex($output));
     }
     ob_end_clean();
 }
@@ -212,7 +212,7 @@ function feimail_smtp_install_table() {
     }
     dbDelta($sql);
     if ($wpdb->last_error) {
-        error_log('FeiMail SMTP table creation error: ' . $wpdb->last_error);
+        error_log('feiMail SMTP table creation error: ' . $wpdb->last_error);
     }
 }
 
@@ -332,7 +332,7 @@ function feimail_smtp_check_credentials($options = []) {
     try {
         return $phpmailer->smtpConnect();
     } catch (Throwable $e) {
-        error_log('FeiMail SMTP credential check failed: ' . $e->getMessage());
+        error_log('feiMail SMTP credential check failed: ' . $e->getMessage());
         return false;
     }
 }

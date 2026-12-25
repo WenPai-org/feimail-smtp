@@ -1,4 +1,4 @@
-# 安全漏洞披露政策（菲邮 SMTP / FeiMail SMTP）
+# 安全漏洞披露政策（菲邮 SMTP / feiMail SMTP）
 
 感谢协助维护 `feimail-smtp` 的安全性。如发现潜在安全隐患，请勿在公开工单、社区帖子或评论区直接披露可复现细节。
 

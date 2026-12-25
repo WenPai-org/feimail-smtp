@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: FeiMail SMTP\n"
+"Project-Id-Version: feiMail SMTP\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-03-19 15:53+0000\n"
 "PO-Revision-Date: 2025-03-21 04:37+0800\n"
@@ -153,11 +153,11 @@ msgstr "FastMail"
 
 #. Name of the plugin
 #: feimail-smtp.php:225 includes/Setting-Page.php:12
-msgid "FeiMail SMTP"
+msgid "feiMail SMTP"
 msgstr "菲邮 SMTP"
 
 #. Author of the plugin
-msgid "FeiMail.com"
+msgid "feiMail.com"
 msgstr "菲邮"
 
 #: feimail-smtp.php:379
@@ -524,7 +524,7 @@ msgid "View statistics of emails sent through your SMTP configuration."
 msgstr "查看通过您的 SMTP 配置已发送的电子邮件统计信息。"
 
 #: includes/Setting-Page.php:143
-msgid "Welcome to FeiMail"
+msgid "Welcome to feiMail"
 msgstr "欢迎使用菲邮（feiMail）"
 
 #: includes/Config.php:31

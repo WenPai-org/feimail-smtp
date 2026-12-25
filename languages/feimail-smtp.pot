@@ -1,7 +1,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: FeiMail SMTP\n"
+"Project-Id-Version: feiMail SMTP\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-03-19 16:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -154,11 +154,11 @@ msgstr ""
 
 #. Name of the plugin
 #: feimail-smtp.php:225 includes/Setting-Page.php:12
-msgid "FeiMail SMTP"
+msgid "feiMail SMTP"
 msgstr ""
 
 #. Author of the plugin
-msgid "FeiMail.com"
+msgid "feiMail.com"
 msgstr ""
 
 #: feimail-smtp.php:379
@@ -525,7 +525,7 @@ msgid "View statistics of emails sent through your SMTP configuration."
 msgstr ""
 
 #: includes/Setting-Page.php:143
-msgid "Welcome to FeiMail"
+msgid "Welcome to feiMail"
 msgstr ""
 
 #: includes/Config.php:31

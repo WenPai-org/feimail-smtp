@@ -189,7 +189,7 @@ function feimail_smtp_setting_page() {
                               </tr>
                               <tr>
                                   <th><?php esc_html_e('Subject', 'feimail-smtp'); ?></th>
-                                  <td><input type="text" id="feimail-smtp-test-subject" name="subject" value="<?php echo esc_attr__('Welcome to FeiMail', 'feimail-smtp'); ?>" class="regular-text" required /></td>
+                                  <td><input type="text" id="feimail-smtp-test-subject" name="subject" value="<?php echo esc_attr__('Welcome to feiMail', 'feimail-smtp'); ?>" class="regular-text" required /></td>
                               </tr>
                               <tr>
                                   <th><?php esc_html_e('Message', 'feimail-smtp'); ?></th>

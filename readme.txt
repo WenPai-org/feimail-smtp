@@ -1,4 +1,4 @@
-=== FeiMail SMTP ===
+=== feiMail SMTP ===
 Contributors: feimail, wenpai
 Tags: smtp, email, wp_mail, mail log, multisite
 Requires at least: 6.2
@@ -12,7 +12,7 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 == Description ==
 
-FeiMail SMTP（菲邮 SMTP）帮助 WordPress 站点通过标准 SMTP 通道稳定发送事务邮件（如注册验证、找回密码、订单与评论通知），避免主机默认 `mail()` 函数被拒收或进入垃圾箱。
+feiMail SMTP（菲邮 SMTP）帮助 WordPress 站点通过标准 SMTP 通道稳定发送事务邮件（如注册验证、找回密码、订单与评论通知），避免主机默认 `mail()` 函数被拒收或进入垃圾箱。
 
 **核心功能：**
 
@@ -26,8 +26,8 @@ FeiMail SMTP（菲邮 SMTP）帮助 WordPress 站点通过标准 SMTP 通道稳�
 == Installation ==
 
 1. 在 WordPress 后台「插件 > 安装插件」上传插件压缩包，或将 `feimail-smtp` 目录上传至 `/wp-content/plugins/`。
-2. 在「插件」页面启用 **FeiMail SMTP**。
-3. 前往「工具 > FeiMail SMTP」填写发件人地址、SMTP 服务器、端口、加密方式与认证凭据。
+2. 在「插件」页面启用 **feiMail SMTP**。
+3. 前往「工具 > feiMail SMTP」填写发件人地址、SMTP 服务器、端口、加密方式与认证凭据。
 4. 切换至「测试」标签页发送一封测试邮件，确认通道畅通。
 
 == Frequently Asked Questions ==
@@ -38,7 +38,7 @@ FeiMail SMTP（菲邮 SMTP）帮助 WordPress 站点通过标准 SMTP 通道稳�
 
 = 如何在多站点网络中统一管理发信配置？ =
 
-在多站点「网络管理 > 设置 > FeiMail SMTP」中启用网络配置后，可选择强制所有子站继承网络 SMTP 参数，或仅允许子站自定义发件人名称。
+在多站点「网络管理 > 设置 > feiMail SMTP」中启用网络配置后，可选择强制所有子站继承网络 SMTP 参数，或仅允许子站自定义发件人名称。
 
 = 卸载插件时会删除我的 SMTP 设置和日志吗？ =
 

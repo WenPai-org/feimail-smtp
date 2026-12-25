@@ -1,4 +1,4 @@
-# 菲邮 SMTP（FeiMail SMTP）代理执行契约
+# 菲邮 SMTP（feiMail SMTP）代理执行契约
 
 - 仓元唯一真源：`wenpai-plugin.json`（`slug=feimail-smtp` / `channel=wenpai` / `multisite_profile=M1`）。
 - 品牌与文档链接：插件内所有文档与帮助入口统一指向 `https://wpcy.com/document`（文档写作源位于 `docs.cocobook.com`，经 `wpdocs` 渲染至 `wpcy.com`）。

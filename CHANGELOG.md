@@ -1,4 +1,4 @@
-# 更新日志（菲邮 SMTP / FeiMail SMTP）
+# 更新日志（菲邮 SMTP / feiMail SMTP）
 
 ## [1.1.1] - 2026-12-22
 
