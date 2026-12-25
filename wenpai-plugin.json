@@ -32,5 +32,10 @@
     "includes",
     "languages",
     "lib"
-  ]
+  ],
+  "visual": {
+    "store_assets_dir": ".wordpress-org",
+    "accent": "#4A80DB",
+    "archetype": "mail-delivery-trajectory"
+  }
 }
