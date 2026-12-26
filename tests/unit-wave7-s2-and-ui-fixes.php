@@ -57,13 +57,7 @@ $assert(strpos((string) ($shell['mark_html'] ?? ''), '<svg') !== false, 'shell c
 $assert(($shell['current'] ?? '') === 'config', 'shell config sets current tab');
 $assert(!empty($shell['home_url']), 'shell config sets home_url');
 
-$help_tab = null;
-foreach ($shell['tabs'] as $t) {
-    if (($t['id'] ?? '') === 'help') {
-        $help_tab = $t;
-    }
-}
-$assert($help_tab !== null && ($help_tab['label'] ?? '') === '帮助', 'Help tab is localized to 帮助');
+$assert(!empty($shell['help_url']) && ($shell['help_label'] ?? '') === '帮助', 'Shell top-right Help action is localized to 帮助');
 
 // 2. .po file fixes FeiMail -> feiMail and translates Help -> 帮助
 $po = (string) file_get_contents(dirname(__DIR__) . '/languages/feimail-smtp-zh_CN.po');

@@ -54,16 +54,55 @@ class Ecosystem
         add_action('admin_enqueue_scripts', [self::class, 'enqueue_kit_assets']);
     }
 
+    public static function is_plugin_screen(string $hook_suffix = ''): bool
+    {
+        $slugs = [self::SLUG, NetworkAdmin::MENU_SLUG];
+        foreach ($slugs as $slug) {
+            $needle = '_page_' . $slug;
+            if ('' !== $hook_suffix) {
+                if ($slug === $hook_suffix || substr($hook_suffix, -strlen($needle)) === $needle) {
+                    return true;
+                }
+                if (class_exists('Wenpai_Admin_Menu', false) && \Wenpai_Admin_Menu::hook($slug) === $hook_suffix) {
+                    return true;
+                }
+            }
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only screen check.
+        $page = isset($_GET['page']) ? sanitize_key((string) $_GET['page']) : '';
+        return in_array($page, $slugs, true);
+    }
+
+    public static function admin_page_url(array $args = []): string
+    {
+        if (class_exists('Wenpai_Admin_Menu', false)) {
+            return (string) \Wenpai_Admin_Menu::url(self::SLUG, $args);
+        }
+        $query = array_merge(['page' => self::SLUG], $args);
+        $base = function_exists('admin_url') ? admin_url('options-general.php') : 'options-general.php';
+        return $base . '?' . http_build_query($query);
+    }
+
     public static function enqueue_kit_assets(string $hook_suffix = ''): void
     {
-        if (!in_array($hook_suffix, ['tools_page_' . self::SLUG, 'settings_page_' . NetworkAdmin::MENU_SLUG], true)) {
+        if (!self::is_plugin_screen($hook_suffix)) {
             return;
         }
         if (function_exists('wenpai_admin_ui_boot')) {
             wenpai_admin_ui_boot();
         }
+        $deps = [];
         if (class_exists('Wenpai_Admin_Loader', false) && method_exists('Wenpai_Admin_Loader', 'enqueue')) {
-            \Wenpai_Admin_Loader::enqueue(['full' => true]);
+            \Wenpai_Admin_Loader::enqueue([
+                'pages' => [self::SLUG, NetworkAdmin::MENU_SLUG],
+                'full'  => true,
+                'body'  => 'feimail-smtp-admin',
+            ]);
+            $deps[] = \Wenpai_Admin_Loader::STYLE_HANDLE;
+        }
+        if (function_exists('wp_enqueue_style') && defined('FEIMAIL_SMTP_ASSETS_URL')) {
+            $ver = defined('FEIMAIL_SMTP_VERSION') ? FEIMAIL_SMTP_VERSION : '1.1.1';
+            wp_enqueue_style('feimail-smtp-admin', FEIMAIL_SMTP_ASSETS_URL . 'css/feimail-admin.css', $deps, $ver);
         }
     }
 
@@ -86,13 +125,7 @@ class Ecosystem
         return false;
     }
 
-    /**
-     * Strip official URLs when white-label or hide_links is active.
-     *
-     * @param mixed  $display Display metadata array.
-     * @param string $slug    Target plugin slug.
-     * @return mixed
-     */
+    /** Strip official URLs under white-label. */
     public static function filter_whitelabel_links($display, $slug = '')
     {
         if (self::SLUG !== (string) $slug || !is_array($display)) {
@@ -113,11 +146,7 @@ class Ecosystem
         return $display;
     }
 
-    /**
-     * Resolve white-label-aware display metadata via `wenpai_plugin_display`.
-     *
-     * @return array<string, mixed>
-     */
+    /** Resolve white-label display metadata. */
     public static function display_meta(): array
     {
         $defaults = [
@@ -167,11 +196,7 @@ class Ecosystem
         return $merged;
     }
 
-    /**
-     * Collect zero-secret runtime SMTP summary (never exposes password, username, or raw emails).
-     *
-     * @return array<string, mixed>
-     */
+    /** Collect zero-secret runtime SMTP summary. */
     public static function runtime_snapshot(): array
     {
         $resolved = NetworkConfig::resolve(false);
@@ -202,12 +227,7 @@ class Ecosystem
         ];
     }
 
-    /**
-     * Register zero-secret FeiMail SMTP diagnostics in `wenpai_site_diagnostics`.
-     *
-     * @param mixed $diagnostics Diagnostics array.
-     * @return array<string, mixed>
-     */
+    /** Register zero-secret site diagnostics. */
     public static function filter_site_diagnostics($diagnostics): array
     {
         $diagnostics = is_array($diagnostics) ? $diagnostics : [];
@@ -239,19 +259,13 @@ class Ecosystem
         return $diagnostics;
     }
 
-    /**
-     * Report live FeiMail SMTP status for WP-China-Yes `wpcy_service_status`.
-     *
-     * @param mixed $reports  Status reports keyed by slug.
-     * @param mixed $settings Optional WPCY settings snapshot.
-     * @return array<string, mixed>
-     */
+    /** Report live service status for WPCY. */
     public static function filter_wpcy_service_status($reports, $settings = []): array
     {
         unset($settings);
         $reports = is_array($reports) ? $reports : [];
         $snap = self::runtime_snapshot();
-        $action_url = function_exists('admin_url') ? admin_url('tools.php?page=' . self::SLUG) : 'tools.php?page=' . self::SLUG;
+        $action_url = self::admin_page_url();
 
         $reports[self::SLUG] = [
             'summary'      => $snap['configured']
@@ -266,12 +280,7 @@ class Ecosystem
         return $reports;
     }
 
-    /**
-     * Build Wenpai_Admin_Shell configuration for FeiMail SMTP settings page.
-     *
-     * @param string $current_tab Active tab slug.
-     * @return array<string, mixed>
-     */
+    /** Build Wenpai_Admin_Shell config. */
     public static function build_shell_config(string $current_tab): array
     {
         $display = self::display_meta();
@@ -280,44 +289,40 @@ class Ecosystem
             return class_exists('Wenpai_Admin_Icons', false) ? \Wenpai_Admin_Icons::svg($name) : '';
         };
         $tab_url = static function (string $tab): string {
-            return function_exists('admin_url')
-                ? admin_url('tools.php?page=' . self::SLUG . '&tab=' . $tab)
-                : 'tools.php?page=' . self::SLUG . '&tab=' . $tab;
+            return self::admin_page_url(['tab' => $tab]);
         };
 
         $tabs = [
-            ['id' => 'config', 'label' => esc_html__('Config', 'feimail-smtp'), 'url' => $tab_url('config'), 'icon_html' => $svg('settings')],
-            ['id' => 'testing', 'label' => esc_html__('Testing', 'feimail-smtp'), 'url' => $tab_url('testing'), 'icon_html' => $svg('flash')],
-            ['id' => 'logs', 'label' => esc_html__('Logs', 'feimail-smtp'), 'url' => $tab_url('logs'), 'icon_html' => $svg('overview')],
-            ['id' => 'help', 'label' => esc_html__('帮助', 'feimail-smtp'), 'url' => $tab_url('help'), 'icon_html' => $svg('help')],
+            ['id' => 'config', 'label' => esc_html__('发信配置', 'feimail-smtp'), 'url' => $tab_url('config'), 'icon_html' => $svg('settings')],
+            ['id' => 'testing', 'label' => esc_html__('发信测试', 'feimail-smtp'), 'url' => $tab_url('testing'), 'icon_html' => $svg('flash')],
+            ['id' => 'logs', 'label' => esc_html__('发信日志', 'feimail-smtp'), 'url' => $tab_url('logs'), 'icon_html' => $svg('overview')],
         ];
-        $links = [];
-        if ('' !== $display['docs_url']) {
-            $links[] = ['url' => $display['docs_url'], 'label' => esc_html__('使用文档', 'feimail-smtp')];
-        }
 
-        return [
+        $cfg = [
             'slug'           => self::SLUG,
             'name'           => $display['brand'],
             'mark_html'      => self::brand_mark_svg(),
             'home_url'       => $tab_url('config'),
             'current'        => $current_tab,
             'tabs'           => $tabs,
+            'help_url'       => $tab_url('help'),
+            'help_label'     => esc_html__('帮助', 'feimail-smtp'),
+            'help_icon_html' => $svg('help'),
             'row_icon_style' => 'bare',
             'version'        => $display['plugin_name'] . ' ' . $version,
             'doc_url'        => $display['docs_url'],
             'doc_label'      => esc_html__('使用文档', 'feimail-smtp'),
-            'links'          => $links,
             'whitelabel'     => (bool) ($display['whitelabel'] || $display['hide_links']),
         ];
+        if ('' !== $display['support_url']) {
+            $cfg['feedback_url']       = $display['support_url'];
+            $cfg['feedback_label']     = esc_html__('反馈', 'feimail-smtp');
+            $cfg['feedback_icon_html'] = $svg('feedback');
+        }
+        return $cfg;
     }
 
-    /**
-     * Render D-54 help_page() + affiliated_plugins() (auto-hides external links under white-label).
-     *
-     * @param bool $wrap_app Whether to wrap in div.wenpai-app when rendered outside Wenpai_Admin_Shell.
-     * @return void
-     */
+    /** Render D-54 help_page() + affiliated_plugins(). */
     public static function render_help_tab(bool $wrap_app = true): void
     {
         $display = self::display_meta();
@@ -340,7 +345,7 @@ class Ecosystem
                 'icon'     => 'help',
                 'title'    => '配置文档',
                 'desc'     => '查看常见邮箱 SMTP 参数与授权码获取方式',
-                'href'     => $display['docs_url'],
+                'href'     => method_exists('Wenpai_Admin_UI', 'outbound_url') ? \Wenpai_Admin_UI::outbound_url($display['docs_url'], self::SLUG, 'help') : $display['docs_url'],
                 'target'   => '_blank',
                 'official' => true,
             ];
@@ -350,7 +355,7 @@ class Ecosystem
                 'icon'     => 'feedback',
                 'title'    => '社区支持',
                 'desc'     => '提交发信排障问题或功能建议',
-                'href'     => $display['support_url'],
+                'href'     => method_exists('Wenpai_Admin_UI', 'outbound_url') ? \Wenpai_Admin_UI::outbound_url($display['support_url'], self::SLUG, 'help') : $display['support_url'],
                 'target'   => '_blank',
                 'official' => true,
             ];
@@ -387,18 +392,19 @@ class Ecosystem
             'groups'      => [
                 [
                     'title' => '发信配置与连接排障',
-                    'items' => [
+                    'open'  => true,
+                    'steps' => [
                         [
-                            'q' => '测试邮件提示认证失败怎么办？',
-                            'a' => '国内主流邮箱（QQ、163、阿里云企业邮等）通常要求在邮箱网页端开启 SMTP 服务并填写独立的授权码，而非网页登录密码。',
+                            'title' => '测试邮件提示认证失败怎么办？',
+                            'body'  => '国内主流邮箱（QQ、163、阿里云企业邮等）通常要求在邮箱网页端开启 SMTP 服务并填写独立的授权码，而非网页登录密码。',
                         ],
                         [
-                            'q' => '应该选择 465（SSL）还是 587（TLS）端口？',
-                            'a' => '多数云服务器默认放行 465（SSL）与 587（STARTTLS），25 端口常被机房封禁。优先使用 465 + SSL。',
+                            'title' => '应该选择 465（SSL）还是 587（TLS）端口？',
+                            'body'  => '多数云服务器默认放行 465（SSL）与 587（STARTTLS），25 端口常被机房封禁。优先使用 465 + SSL。',
                         ],
                         [
-                            'q' => '如何在多站点或无库明文环境下安全保存密码？',
-                            'a' => '可在 wp-config.php 中定义 FEIMAIL_SMTP_HOST、FEIMAIL_SMTP_PORT、FEIMAIL_SMTP_USERNAME 与 FEIMAIL_SMTP_PASSWORD 常量，或在多站点网络后台统一托管。',
+                            'title' => '如何在多站点或无库明文环境下安全保存密码？',
+                            'body'  => '可在 wp-config.php 中定义 FEIMAIL_SMTP_HOST、FEIMAIL_SMTP_PORT、FEIMAIL_SMTP_USERNAME 与 FEIMAIL_SMTP_PASSWORD 常量，或在多站点网络后台统一托管。',
                         ],
                     ],
                 ],
@@ -447,13 +453,7 @@ class Ecosystem
         return false;
     }
 
-    /**
-     * Server-side S2 unlock gate guard for wpcy_health_sync option.
-     * Preserves the stored value whenever WP-China-Yes is inactive.
-     *
-     * @param array<string, mixed> $posted   Raw posted payload.
-     * @param array<string, mixed> $existing Stored options array.
-     */
+    /** Server-side S2 unlock gate guard for wpcy_health_sync. */
     public static function sanitize_gated_wpcy_option(array $posted, array $existing): string
     {
         $prev = (isset($existing['wpcy_health_sync']) && 'yes' === (string) $existing['wpcy_health_sync']) ? 'yes' : '';
@@ -461,5 +461,23 @@ class Ecosystem
             return $prev;
         }
         return (!empty($posted['wpcy_health_sync']) && 'no' !== (string) $posted['wpcy_health_sync'] && '0' !== (string) $posted['wpcy_health_sync']) ? 'yes' : '';
+    }
+
+    public static function human_mail_error(string $raw): string
+    {
+        $lower = strtolower(trim($raw));
+        if ('' === $lower) {
+            return esc_html__('测试邮件发送失败，请检查发信配置与服务器日志。', 'feimail-smtp');
+        }
+        if (false !== strpos($lower, 'authenticate') || false !== strpos($lower, '535') || false !== strpos($lower, 'auth')) {
+            return esc_html__('SMTP 身份认证失败，请核对账号与邮箱授权码。', 'feimail-smtp');
+        }
+        if (false !== strpos($lower, 'connect') || false !== strpos($lower, 'timeout') || false !== strpos($lower, 'timed out')) {
+            return esc_html__('无法连接 SMTP 服务器，请检查主机地址、端口与防火墙放行。', 'feimail-smtp');
+        }
+        if (false !== strpos($lower, 'ssl') || false !== strpos($lower, 'tls') || false !== strpos($lower, 'certificate')) {
+            return esc_html__('加密握手失败，请核对 SSL/TLS 加密方式与端口组合。', 'feimail-smtp');
+        }
+        return esc_html__('测试邮件发送失败，请核对发件人、服务器地址及认证凭据。', 'feimail-smtp');
     }
 }

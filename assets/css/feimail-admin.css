@@ -1,0 +1,20 @@
+/**
+ * FeiMail SMTP Tier-A Admin Styles.
+ * Strictly consumes --wenpai-* design tokens; zero raw colors, zero off-scale px, font-weight 400.
+ */
+
+.wenpai-app .feimail-table-wrap {
+	position: relative;
+	overflow-x: auto;
+}
+
+.wenpai-app #feimail-smtp-log_wrapper select {
+	min-inline-size: 4rem;
+}
+
+.wenpai-app .feimail-inline-control {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wenpai-space-2);
+	flex-wrap: wrap;
+}

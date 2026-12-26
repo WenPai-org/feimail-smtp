@@ -3,7 +3,7 @@
   "title": "菲邮 SMTP（FeiMail SMTP）发信配置与日志排障教程",
   "plugin": "feimail-smtp",
   "preset": "tutorial",
-  "wpAdminPath": "tools.php?page=feimail-smtp&tab=config",
+  "wpAdminPath": "options-general.php?page=feimail-smtp&tab=config",
   "readyWait": 800,
   "setup": [
     {

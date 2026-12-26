@@ -107,7 +107,6 @@ class Db
                 [$this->table, $search, $search, $search, $search, $orderBy, $order, $offset, $limit]
             );
 
-            error_log($sql);
 
             return $this->db->get_results($sql, ARRAY_A);
         } else {
@@ -116,7 +115,6 @@ class Db
                 [$this->table, $orderBy, $order, $offset, $limit]
             );
 
-            error_log($sql);
 
             return $this->db->get_results($sql, ARRAY_A);
         }

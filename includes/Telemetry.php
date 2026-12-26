@@ -79,8 +79,9 @@ class Telemetry {
 		if ( function_exists( 'update_option' ) ) {
 			update_option( self::OPT_IN_OPTION, $enabled ? 1 : 0, false );
 		if ( class_exists( '\WenPai\PluginCore\Ecosystem\EcoServiceGuard' ) ) {
-			$guard = new \WenPai\PluginCore\Ecosystem\EcoServiceGuard( 'feimail-smtp', array( 'telemetry_usage' ) );
-			$guard->set_service_enabled( 'telemetry_usage', $enabled );
+			$sid   = class_exists( '\WenPai\PluginCore\Telemetry\UsageBeacon' ) ? \WenPai\PluginCore\Telemetry\UsageBeacon::SERVICE_ID : 'telemetry_bugsink';
+			$guard = new \WenPai\PluginCore\Ecosystem\EcoServiceGuard( 'feimail-smtp', array( $sid ) );
+			$guard->set_service_enabled( $sid, $enabled );
 		}
 		}
 		if ( class_exists( '\WenPai\PluginCore\Ecosystem\SuiteRegistrar' ) ) {
@@ -240,9 +241,13 @@ class Telemetry {
 		$enabled = in_array( strtolower( trim( $raw_val ) ), array( '1', 'true', 'yes', 'on' ), true );
 		self::set_opt_in( $enabled );
 
-		$target = function_exists( 'admin_url' )
-			? admin_url( 'tools.php?page=' . Ecosystem::SLUG . '&tab=help&settings-updated=true' )
-			: 'tools.php?page=' . Ecosystem::SLUG . '&tab=help&settings-updated=true';
+		if ( class_exists( 'Wenpai_Admin_Menu', false ) ) {
+			$target = \Wenpai_Admin_Menu::url( Ecosystem::SLUG, array( 'tab' => 'help', 'settings-updated' => 'true' ) );
+		} else {
+			$target = function_exists( 'admin_url' )
+				? admin_url( 'options-general.php?page=' . Ecosystem::SLUG . '&tab=help&settings-updated=true' )
+				: 'options-general.php?page=' . Ecosystem::SLUG . '&tab=help&settings-updated=true';
+		}
 		wp_safe_redirect( $target );
 		exit;
 	}

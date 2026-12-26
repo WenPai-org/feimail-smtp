@@ -132,7 +132,7 @@ ob_start();
 Ecosystem::render_help_tab();
 $help_html = (string) ob_get_clean();
 $assert(false !== strpos($help_html, 'data-wenpai-telemetry-card="1"'), 'Help page renders D-54 telemetry card');
-$assert(false !== strpos($help_html, 'data-wenpai-telemetry-toggle="1"') && false !== strpos($help_html, 'updates.wenpai.net'), 'Help page renders telemetry toggle referencing updates.wenpai.net');
+$assert(false !== strpos($help_html, 'data-wenpai-telemetry-toggle="1"') && false === strpos($help_html, 'updates.wenpai.net'), 'Help page renders telemetry toggle without exposing internal updates.wenpai.net endpoint');
 $assert(false === strpos($help_html, 'checked="checked"'), 'Help page telemetry toggle is unchecked by default');
 
 $wl_cb = static function ($d, $slug = '') {
@@ -333,7 +333,7 @@ $recipe = json_decode((string) file_get_contents($recipe_path), true);
 $assert(
     is_array($recipe)
     && 'tutorial' === ($recipe['preset'] ?? '')
-    && 'tools.php?page=feimail-smtp&tab=config' === ($recipe['wpAdminPath'] ?? '')
+    && 'options-general.php?page=feimail-smtp&tab=config' === ($recipe['wpAdminPath'] ?? '')
     && 4 === count($recipe['shots'] ?? []),
     '.tushuo/feimail-smtp.json uses portable wpAdminPath, tutorial preset, and 4 shots'
 );
@@ -341,12 +341,19 @@ $distignore = (string) file_get_contents($root_dir . '/.distignore');
 $assert(false !== strpos($distignore, '.tushuo'), '.distignore excludes .tushuo');
 
 $GLOBALS['__wp_mock']['multisite'] = false;
-ob_start();
-feimail_smtp_setting_page();
-$single_html = (string) ob_get_clean();
-foreach (['id="feimail-smtp-config-form"', 'id="configSelect"', 'id="host"', 'id="feimail-smtp-port"', 'id="feimail-smtp-from"', 'id="feimail-smtp-username"', 'id="feimail-smtp-password"', 'id="feimail-smtp-test-form"', 'id="feimail-smtp-test-to"', 'id="feimail-smtp-log"', 'data-wenpai-telemetry-card="1"'] as $needle) {
-    $assert(false !== strpos($single_html, $needle), "Admin HTML contains tushuo selector/mask target {$needle}");
+$tab_html = [];
+foreach (['config', 'testing', 'logs', 'help'] as $tname) {
+    $_GET['tab'] = $tname;
+    ob_start();
+    feimail_smtp_setting_page();
+    $tab_html[$tname] = (string) ob_get_clean();
 }
+$_GET['tab'] = 'config';
+$all_tabs_html = implode("\n", $tab_html);
+foreach (['id="feimail-smtp-config-form"', 'id="configSelect"', 'id="host"', 'id="feimail-smtp-port"', 'id="feimail-smtp-from"', 'id="feimail-smtp-username"', 'id="feimail-smtp-password"', 'id="feimail-smtp-test-form"', 'id="feimail-smtp-test-to"', 'id="feimail-smtp-log"', 'data-wenpai-telemetry-card="1"'] as $needle) {
+    $assert(false !== strpos($all_tabs_html, $needle), "Admin HTML contains tushuo selector/mask target {$needle}");
+}
+$assert(false === strpos($tab_html['help'], '发信统计'), 'Help tab does not render Email Statistics card below help content');
 
 $over_500 = [];
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root_dir . '/includes'));

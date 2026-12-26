@@ -2,7 +2,7 @@
 /*
  * Plugin Name: 菲邮 SMTP
  * Plugin URI: https://feimail.com/
- * Description: A WordPress email plugin that makes it convenient for users to configure SMTP settings.
+ * Description: 菲邮 SMTP（feiMail）轻量级 WordPress SMTP 事务邮件发信插件，提供常见邮箱快捷预设、发信测试、日志审计与多站点统一配置。
  * Version: 1.1.1
  * Author: feiMail.com
  * Author URI: https://feimail.com/
@@ -337,15 +337,22 @@ function feimail_smtp_check_credentials($options = []) {
     }
 }
 
-function feimail_smtp_plugin_action_links($links, $file) {
-    if ($file == urldecode(FEIMAIL_SMTP_PLUGIN_PAGE)) {
-        $page = FEIMAIL_SMTP_PLUGIN_SLUG;
-        $url = class_exists('Wenpai_Admin_Menu', false) ? \Wenpai_Admin_Menu::url($page) : admin_url('options-general.php?page=' . $page);
-        $links[] = "<a href='" . esc_url($url) . "'>" . esc_html__('设置', 'feimail-smtp') . "</a>";
-    }
-    return $links;
+if (class_exists('Wenpai_Admin_Shell', false) && method_exists('Wenpai_Admin_Shell', 'register_plugin_links')) {
+    \Wenpai_Admin_Shell::register_plugin_links(__FILE__, [
+        'slug'         => FEIMAIL_SMTP_PLUGIN_SLUG,
+        'menu_slug'    => FEIMAIL_SMTP_PLUGIN_SLUG,
+        'homepage_url' => Ecosystem::DEFAULT_HOMEPAGE_URL,
+        'docs_url'     => Ecosystem::DEFAULT_DOCS_URL,
+        'support_url'  => Ecosystem::DEFAULT_SUPPORT_URL,
+        'capability'   => 'manage_options',
+    ]);
+} else {
+    add_filter('plugin_action_links_' . plugin_basename(__FILE__), static function ($links) {
+        $url = Ecosystem::admin_page_url();
+        array_unshift($links, '<a href="' . esc_url($url) . '">' . esc_html__('设置', 'feimail-smtp') . '</a>');
+        return $links;
+    });
 }
-add_filter('plugin_action_links', 'feimail_smtp_plugin_action_links', 10, 2);
 
 function feimail_smtp_add_setting_page() {
     if (class_exists('\FeiMailSmtp\MultisiteStore', false) && \FeiMailSmtp\MultisiteStore::should_hide_subsite_menu()) {
@@ -358,49 +365,28 @@ function feimail_smtp_add_setting_page() {
     add_options_page(esc_html__('菲邮 SMTP', 'feimail-smtp'), esc_html__('菲邮', 'feimail-smtp'), 'manage_options', FEIMAIL_SMTP_PLUGIN_SLUG, 'feimail_smtp_setting_page');
 }
 
-function feimail_smtp_init_host_select() {
-    $lists = Config::lists();
-    $html = '<select id="configSelect" class="regular-text">';
-    $html .= "<option value='' data-host='' data-port='' data-secure=''>" . esc_html__('Select a provider', 'feimail-smtp') . "</option>";
-
-    foreach ($lists as $group_key => $group) {
-        $html .= "<optgroup label='" . esc_attr($group['label']) . "'>";
-        foreach ($group['services'] as $key => $value) {
-            $secure = isset($value['secure']) && $value['secure'] ? 'ssl' : '';
-            $provider_key = sanitize_title($key);
-            $html .= "<option value='{$provider_key}' data-host='{$value['host']}' data-port='{$value['port']}' data-secure='{$secure}' data-provider-name='" . esc_attr($key) . "'>{$key}</option>";
-        }
-        $html .= "</optgroup>";
-    }
-    $html .= '</select>';
-    $html .= '<div id="provider-info" style="margin-top: 5px;">';
-    $html .= '<span id="provider-link"></span>';
-    $html .= '<p id="provider-tip" style="color: #646970; font-size: 12px; margin: 5px 0 0 0;"></p>';
-    $html .= '</div>';
-
-    echo wp_kses($html, [
-        'select' => ['id' => [], 'class' => []],
-        'optgroup' => ['label' => []],
-        'option' => ['value' => [], 'data-host' => [], 'data-port' => [], 'data-secure' => [], 'data-provider-name' => []],
-        'div' => ['id' => [], 'style' => []],
-        'span' => ['id' => []],
-        'p' => ['id' => [], 'style' => []],
-    ]);
-}
-
 add_action('wp_ajax_feimail_smtp_save_config', 'feimail_smtp_save_config');
 add_action('wp_ajax_feimail_smtp_test_email', 'feimail_smtp_test_email');
 add_action('admin_enqueue_scripts', 'feimail_smtp_enqueue_scripts');
 
-function feimail_smtp_enqueue_scripts() {
-    $screen = get_current_screen();
-    if (!$screen) return;
-    if (strpos($screen->id, 'feimail-smtp') !== false) {
-        wp_enqueue_style('datatable', FEIMAIL_SMTP_ASSETS_URL . 'datatables.min.css', [], FEIMAIL_SMTP_VERSION);
-        wp_register_script('datatable', FEIMAIL_SMTP_ASSETS_URL . 'datatables.min.js', ['jquery'], FEIMAIL_SMTP_VERSION, true);
-        wp_localize_script('datatable', 'feimail_smtp', ['ajaxurl' => admin_url('admin-ajax.php')]);
-        wp_enqueue_script('datatable');
+function feimail_smtp_enqueue_scripts($hook_suffix = '') {
+    if (!Ecosystem::is_plugin_screen((string) $hook_suffix)) {
+        return;
     }
+    $tab = feimail_smtp_get_current_tab();
+    $deps = ['jquery'];
+    if ('logs' === $tab) {
+        wp_enqueue_style('datatable', FEIMAIL_SMTP_ASSETS_URL . 'datatables.min.css', [], FEIMAIL_SMTP_VERSION);
+        wp_enqueue_script('datatable', FEIMAIL_SMTP_ASSETS_URL . 'datatables.min.js', ['jquery'], FEIMAIL_SMTP_VERSION, true);
+        $deps[] = 'datatable';
+    }
+    $display = Ecosystem::display_meta();
+    wp_enqueue_script('feimail-smtp-admin', FEIMAIL_SMTP_ASSETS_URL . 'js/feimail-admin.js', $deps, FEIMAIL_SMTP_VERSION, true);
+    wp_localize_script('feimail-smtp-admin', 'feimail_smtp', [
+        'ajaxurl'  => admin_url('admin-ajax.php'),
+        'tab'      => $tab,
+        'docs_url' => !empty($display['docs_url']) ? (string) $display['docs_url'] : '',
+    ]);
 }
 
 function feimail_smtp_save_config() {
@@ -419,18 +405,24 @@ function feimail_smtp_save_config() {
     $options['smtp_secure'] = sanitize_text_field(wp_unslash(trim($_POST['smtp_secure'])));
     $options['port'] = is_numeric(trim($_POST['port'])) ? absint(trim($_POST['port'])) : '';
     $options['smtp_auth'] = sanitize_text_field(wp_unslash(trim($_POST['smtp_auth'])));
-    $options['username'] = base64_encode(sanitize_text_field(wp_unslash(trim($_POST['username']))));
-    $options['password'] = base64_encode(sanitize_text_field(trim($_POST['password'])));
-    $options['disable_logs'] = isset($_POST['disable_logs']) ? 'yes' : '';
     $existing_site_opts = get_option('feimail_smtp_options', []);
     $existing_arr = is_array($existing_site_opts) ? $existing_site_opts : [];
+    $options['username'] = base64_encode(sanitize_text_field(wp_unslash(trim((string) ($_POST['username'] ?? '')))));
+    $raw_password = trim((string) wp_unslash((string) ($_POST['password'] ?? '')));
+    if ('' !== $raw_password) {
+        $options['password'] = base64_encode(sanitize_text_field($raw_password));
+    } else {
+        $options['password'] = isset($existing_arr['password']) ? (string) $existing_arr['password'] : '';
+    }
+    $raw_dis_logs = isset($_POST['disable_logs']) ? strtolower(trim((string) $_POST['disable_logs'])) : '';
+    $options['disable_logs'] = in_array($raw_dis_logs, ['1', 'yes', 'true', 'on'], true) ? 'yes' : '';
     $options['wpcy_health_sync'] = \FeiMailSmtp\Ecosystem::sanitize_gated_wpcy_option($_POST, $existing_arr);
     $options = \FeiMailSmtp\MultisiteStore::enforce_subsite_options($options, $existing_arr);
     update_option('feimail_smtp_options', $options);
     if (feimail_smtp_check_credentials($options)) {
-        wp_send_json_success(['message' => esc_html__('Configuration saved successfully!', 'feimail-smtp')]);
+        wp_send_json_success(['message' => esc_html__('发信配置已保存并连接成功。', 'feimail-smtp'), 'disable_logs' => $options['disable_logs']]);
     } else {
-        wp_send_json_error(['message' => esc_html__('Configuration error, please check and resave!', 'feimail-smtp')]);
+        wp_send_json_error(['message' => esc_html__('配置已保存，但 SMTP 连接测试失败，请核对服务器、端口与授权码。', 'feimail-smtp'), 'disable_logs' => $options['disable_logs']]);
     }
 }
 
@@ -455,13 +447,13 @@ function feimail_smtp_test_email() {
         try {
             $result = wp_mail($to, $subject, $message);
             if ($result === true) {
-                wp_send_json_success(['message' => esc_html__('Email sent!', 'feimail-smtp')]);
+                wp_send_json_success(['message' => esc_html__('测试邮件已发送。', 'feimail-smtp')]);
             } else {
-                $error = Db::$phpmailer_error ? Db::$phpmailer_error->get_error_message() : esc_html__('Email failed to send.', 'feimail-smtp');
-                wp_send_json_error(['message' => $error]);
+                $raw_err = Db::$phpmailer_error ? (string) Db::$phpmailer_error->get_error_message() : '';
+                wp_send_json_error(['message' => Ecosystem::human_mail_error($raw_err)]);
             }
         } catch (Exception $e) {
-            wp_send_json_error(['message' => esc_html__('SMTP connection failed: ' . $e->getMessage(), 'feimail-smtp')]);
+            wp_send_json_error(['message' => Ecosystem::human_mail_error($e->getMessage())]);
         }
     } else {
         wp_send_json_error(['message' => esc_html__('Fields are not filled in or there is an error.', 'feimail-smtp')]);
